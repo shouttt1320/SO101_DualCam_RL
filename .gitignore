@@ -1,0 +1,23 @@
+# Virtual environment & Python cache
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Local symlink to external mesh assets
+assets/meshes
+
+# Training logs, TensorBoard events, checkpoints & raw videos
+logs/tensorboard/
+logs/tensorboard_pick_place/
+logs/ppo_*/
+logs/*.mp4
+*.zip
+*.npz
+
+# OS, editor & local agent files
+.DS_Store
+.vscode/
+.idea/
+.agents/
+AGENTS.md
