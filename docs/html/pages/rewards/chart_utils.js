@@ -1,3 +1,18 @@
+function isDarkTheme() {
+  return document.documentElement.getAttribute("data-theme") === "dark";
+}
+
+function adaptAccentColor(color, dark) {
+  if (dark) return color;
+  const map = {
+    "#38bdf8": "#1d4ed8",
+    "#22c55e": "#059669",
+    "#4ade80": "#059669",
+    "#f59e0b": "#d97706",
+  };
+  return map[color] || color;
+}
+
 function drawCurveChart(canvas, opts) {
   const ctx = canvas.getContext("2d");
   const dpr = window.devicePixelRatio || 1;
@@ -7,7 +22,9 @@ function drawCurveChart(canvas, opts) {
   canvas.height = Math.round(h * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  ctx.clearRect(0, 0, w, h);
+  const dark = isDarkTheme();
+  ctx.fillStyle = dark ? "#0b1220" : "#ffffff";
+  ctx.fillRect(0, 0, w, h);
 
   const pad = { l: 54, r: 20, t: 26, b: 36 };
   const pw = w - pad.l - pad.r;
@@ -18,9 +35,9 @@ function drawCurveChart(canvas, opts) {
   const tx = (x) => pad.l + ((x - xMin) / (xMax - xMin || 1)) * pw;
   const ty = (y) => pad.t + ph - ((y - yMin) / (yMax - yMin || 1)) * ph;
 
-  ctx.strokeStyle = "#1e293b";
+  ctx.strokeStyle = dark ? "#1e293b" : "#e2e8f0";
   ctx.lineWidth = 1;
-  ctx.fillStyle = "#94a3b8";
+  ctx.fillStyle = dark ? "#94a3b8" : "#475569";
   ctx.font = "11px sans-serif";
 
   for (let i = 0; i <= 4; i++) {
@@ -46,7 +63,7 @@ function drawCurveChart(canvas, opts) {
   }
 
   if (yMin < 0 && yMax > 0) {
-    ctx.strokeStyle = "#475569";
+    ctx.strokeStyle = dark ? "#475569" : "#94a3b8";
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
     ctx.moveTo(pad.l, ty(0));
@@ -57,7 +74,8 @@ function drawCurveChart(canvas, opts) {
 
   if (vLine !== undefined && vLine !== null) {
     const vx = tx(vLine.x);
-    ctx.strokeStyle = vLine.color || "#f59e0b";
+    const vColor = adaptAccentColor(vLine.color || "#f59e0b", dark);
+    ctx.strokeStyle = vColor;
     ctx.setLineDash([5, 4]);
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -66,14 +84,15 @@ function drawCurveChart(canvas, opts) {
     ctx.stroke();
     ctx.setLineDash([]);
     if (vLine.label) {
-      ctx.fillStyle = vLine.color || "#f59e0b";
+      ctx.fillStyle = vColor;
       ctx.textAlign = "left";
       ctx.fillText(vLine.label, Math.min(vx + 5, w - 130), pad.t + 14);
     }
   }
 
   for (const s of series) {
-    ctx.strokeStyle = s.color || "#38bdf8";
+    const sColor = adaptAccentColor(s.color || "#38bdf8", dark);
+    ctx.strokeStyle = sColor;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     const steps = 160;
@@ -91,22 +110,22 @@ function drawCurveChart(canvas, opts) {
       const cy = s.fn(currentX);
       const cx = tx(currentX);
       const py = ty(Math.max(yMin, Math.min(yMax, cy)));
-      ctx.fillStyle = s.color || "#38bdf8";
+      ctx.fillStyle = sColor;
       ctx.beginPath();
       ctx.arc(cx, py, 5.5, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = "#0f172a";
+      ctx.strokeStyle = dark ? "#0f172a" : "#ffffff";
       ctx.lineWidth = 1.5;
       ctx.stroke();
     }
   }
 
-  ctx.fillStyle = "#e2e8f0";
+  ctx.fillStyle = dark ? "#e2e8f0" : "#0f172a";
   ctx.font = "bold 12px sans-serif";
   ctx.textAlign = "left";
   ctx.fillText(title, pad.l, 16);
 
-  ctx.fillStyle = "#94a3b8";
+  ctx.fillStyle = dark ? "#94a3b8" : "#475569";
   ctx.font = "11px sans-serif";
   ctx.textAlign = "center";
   ctx.fillText(xLabel, pad.l + pw / 2, h - 5);
@@ -125,7 +144,9 @@ function drawRobotArmScene(canvas, state) {
   canvas.height = Math.round(h * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  ctx.clearRect(0, 0, w, h);
+  const dark = isDarkTheme();
+  ctx.fillStyle = dark ? "#0b1220" : "#f8fafc";
+  ctx.fillRect(0, 0, w, h);
 
   const xMin = -0.06, xMax = 0.36;
   const zMin = -0.02, zMax = 0.26;
@@ -138,9 +159,9 @@ function drawRobotArmScene(canvas, state) {
   const pz = (z) => oz - z * scale;
 
   // Table surface
-  ctx.fillStyle = "#1e293b";
+  ctx.fillStyle = dark ? "#1e293b" : "#e2e8f0";
   ctx.fillRect(0, pz(0), w, h - pz(0));
-  ctx.strokeStyle = "#475569";
+  ctx.strokeStyle = dark ? "#475569" : "#94a3b8";
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(0, pz(0));
@@ -152,12 +173,12 @@ function drawRobotArmScene(canvas, state) {
     const bx = 0.09;
     const bw = 0.072 * scale;
     const bh = 0.042 * scale;
-    ctx.fillStyle = "#0f172a";
-    ctx.strokeStyle = "#94a3b8";
+    ctx.fillStyle = dark ? "#0f172a" : "#1e293b";
+    ctx.strokeStyle = dark ? "#94a3b8" : "#475569";
     ctx.lineWidth = 2;
     ctx.fillRect(px(bx) - bw / 2, pz(0.042), bw, bh);
     ctx.strokeRect(px(bx) - bw / 2, pz(0.042), bw, bh);
-    ctx.fillStyle = "#94a3b8";
+    ctx.fillStyle = dark ? "#94a3b8" : "#334155";
     ctx.font = "10.5px sans-serif";
     ctx.textAlign = "center";
     ctx.fillText("검은 상자", px(bx), pz(0) + 14);
@@ -165,7 +186,8 @@ function drawRobotArmScene(canvas, state) {
 
   // Optional z-threshold line
   if (state.zGuide !== undefined && state.zGuide !== null) {
-    ctx.strokeStyle = "#f59e0b";
+    const guideColor = dark ? "#f59e0b" : "#d97706";
+    ctx.strokeStyle = guideColor;
     ctx.setLineDash([5, 4]);
     ctx.lineWidth = 1.2;
     ctx.beginPath();
@@ -173,7 +195,7 @@ function drawRobotArmScene(canvas, state) {
     ctx.lineTo(px(0.32), pz(state.zGuide));
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = "#f59e0b";
+    ctx.fillStyle = guideColor;
     ctx.font = "10.5px sans-serif";
     ctx.textAlign = "left";
     ctx.fillText(state.zGuideLabel || "", px(0.15), pz(state.zGuide) - 5);
@@ -183,14 +205,14 @@ function drawRobotArmScene(canvas, state) {
   const cx = state.cubeX;
   const cz = state.cubeZ;
   const cs = 0.028 * scale;
-  ctx.fillStyle = state.success ? "#22c55e" : "#ef4444";
-  ctx.strokeStyle = "#fecaca";
+  ctx.fillStyle = state.success ? (dark ? "#22c55e" : "#16a34a") : (dark ? "#ef4444" : "#dc2626");
+  ctx.strokeStyle = dark ? "#fecaca" : "#991b1b";
   ctx.lineWidth = 1.5;
   ctx.fillRect(px(cx) - cs / 2, pz(cz) - cs / 2, cs, cs);
   ctx.strokeRect(px(cx) - cs / 2, pz(cz) - cs / 2, cs, cs);
 
   if (state.threshRadius) {
-    ctx.strokeStyle = "rgba(34, 197, 94, 0.55)";
+    ctx.strokeStyle = dark ? "rgba(34, 197, 94, 0.55)" : "rgba(5, 150, 105, 0.65)";
     ctx.setLineDash([4, 3]);
     ctx.beginPath();
     ctx.arc(px(cx), pz(cz), state.threshRadius * scale, 0, Math.PI * 2);
@@ -217,11 +239,11 @@ function drawRobotArmScene(canvas, state) {
   const elbowZ = baseZ + L1 * Math.sin(a1);
 
   // Base pedestal
-  ctx.fillStyle = "#334155";
+  ctx.fillStyle = dark ? "#334155" : "#64748b";
   ctx.fillRect(px(baseX) - 16, pz(baseZ), 32, pz(0) - pz(baseZ));
 
   // Arm links
-  ctx.strokeStyle = "#cbd5e1";
+  ctx.strokeStyle = dark ? "#cbd5e1" : "#475569";
   ctx.lineWidth = 8;
   ctx.lineCap = "round";
   ctx.beginPath();
@@ -231,7 +253,7 @@ function drawRobotArmScene(canvas, state) {
   ctx.stroke();
 
   // Wrist down-stem
-  ctx.strokeStyle = "#38bdf8";
+  ctx.strokeStyle = dark ? "#38bdf8" : "#1d4ed8";
   ctx.lineWidth = 6;
   ctx.beginPath();
   ctx.moveTo(px(wristX), pz(wristZ));
@@ -242,7 +264,7 @@ function drawRobotArmScene(canvas, state) {
   const jawHalf = (0.008 + Math.max(0, Math.min(1, state.gripNorm)) * 0.022) * scale;
   const gyTop = pz(tipZ + 0.014);
   const gyBot = pz(tipZ - 0.010);
-  ctx.strokeStyle = "#60a5fa";
+  ctx.strokeStyle = dark ? "#60a5fa" : "#2563eb";
   ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.moveTo(px(tipX) - jawHalf, gyTop);
@@ -255,14 +277,14 @@ function drawRobotArmScene(canvas, state) {
 
   // Joint circles
   for (const [jx, jz] of [[baseX, baseZ], [elbowX, elbowZ], [wristX, wristZ]]) {
-    ctx.fillStyle = "#38bdf8";
+    ctx.fillStyle = dark ? "#38bdf8" : "#1d4ed8";
     ctx.beginPath();
     ctx.arc(px(jx), pz(jz), 5.5, 0, Math.PI * 2);
     ctx.fill();
   }
 
   // Title banner
-  ctx.fillStyle = state.success ? "#4ade80" : "#e2e8f0";
+  ctx.fillStyle = state.success ? (dark ? "#4ade80" : "#047857") : (dark ? "#e2e8f0" : "#0f172a");
   ctx.font = "bold 12px sans-serif";
   ctx.textAlign = "left";
   ctx.fillText(state.label || "로봇 팔 실시간 시뮬레이션 (측면도)", 14, 18);

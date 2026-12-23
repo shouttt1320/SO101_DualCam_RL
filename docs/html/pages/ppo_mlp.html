@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-theme="dark">
+<html lang="ko">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -15,6 +15,7 @@
         <a href="obs_stereo.html">32차원 관측 &amp; 스테레오</a>
         <a href="reward_v2.html">5단계 보상함수 v2</a>
         <a href="sim_to_real.html">실물 전이 &amp; 안전장치</a>
+        <button class="theme-btn" id="themeToggle" type="button">다크 모드</button>
       </div>
     </nav>
 
@@ -37,52 +38,52 @@
       <svg viewBox="0 0 880 250" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <marker id="arr-p" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-            <path d="M0,0 L8,4 L0,8 Z" fill="#38bdf8" />
+            <path d="M0,0 L8,4 L0,8 Z" fill="var(--svg-blue)" />
           </marker>
         </defs>
-        <rect x="16" y="75" width="135" height="96" rx="10" fill="#162032" stroke="#38bdf8" stroke-width="1.5" />
-        <text x="83" y="106" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="700">입력 관측</text>
-        <text x="83" y="128" text-anchor="middle" fill="#e2e8f0" font-size="12">32차원 (Task 2)</text>
-        <text x="83" y="148" text-anchor="middle" fill="#94a3b8" font-size="11">28차원 (Task 1)</text>
+        <rect x="16" y="75" width="135" height="96" rx="10" fill="var(--svg-box-bg)" stroke="var(--svg-blue)" stroke-width="1.5" />
+        <text x="83" y="106" text-anchor="middle" fill="var(--svg-blue)" font-size="13" font-weight="700">입력 관측</text>
+        <text x="83" y="128" text-anchor="middle" fill="var(--svg-text)" font-size="12">32차원 (Task 2)</text>
+        <text x="83" y="148" text-anchor="middle" fill="var(--svg-muted)" font-size="11">28차원 (Task 1)</text>
 
-        <path d="M151,105 L220,62" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-p)" />
-        <path d="M151,142 L220,185" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-p)" />
+        <path d="M151,105 L220,62" stroke="var(--svg-blue)" stroke-width="2" marker-end="url(#arr-p)" />
+        <path d="M151,142 L220,185" stroke="var(--svg-blue)" stroke-width="2" marker-end="url(#arr-p)" />
 
         <!-- Actor branch -->
-        <rect x="224" y="22" width="140" height="68" rx="10" fill="#162032" stroke="#22c55e" stroke-width="1.5" />
-        <text x="294" y="48" text-anchor="middle" fill="#22c55e" font-size="12.5" font-weight="700">Actor 은닉층 1</text>
-        <text x="294" y="68" text-anchor="middle" fill="#e2e8f0" font-size="12">Linear(256) + Tanh</text>
+        <rect x="224" y="22" width="140" height="68" rx="10" fill="var(--svg-box-bg)" stroke="var(--svg-green)" stroke-width="1.5" />
+        <text x="294" y="48" text-anchor="middle" fill="var(--svg-green)" font-size="12.5" font-weight="700">Actor 은닉층 1</text>
+        <text x="294" y="68" text-anchor="middle" fill="var(--svg-text)" font-size="12">Linear(256) + Tanh</text>
 
-        <line x1="364" y1="56" x2="404" y2="56" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-p)" />
+        <line x1="364" y1="56" x2="404" y2="56" stroke="var(--svg-blue)" stroke-width="2" marker-end="url(#arr-p)" />
 
-        <rect x="408" y="22" width="140" height="68" rx="10" fill="#162032" stroke="#22c55e" stroke-width="1.5" />
-        <text x="478" y="48" text-anchor="middle" fill="#22c55e" font-size="12.5" font-weight="700">Actor 은닉층 2</text>
-        <text x="478" y="68" text-anchor="middle" fill="#e2e8f0" font-size="12">Linear(256) + Tanh</text>
+        <rect x="408" y="22" width="140" height="68" rx="10" fill="var(--svg-box-bg)" stroke="var(--svg-green)" stroke-width="1.5" />
+        <text x="478" y="48" text-anchor="middle" fill="var(--svg-green)" font-size="12.5" font-weight="700">Actor 은닉층 2</text>
+        <text x="478" y="68" text-anchor="middle" fill="var(--svg-text)" font-size="12">Linear(256) + Tanh</text>
 
-        <line x1="548" y1="56" x2="588" y2="56" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-p)" />
+        <line x1="548" y1="56" x2="588" y2="56" stroke="var(--svg-blue)" stroke-width="2" marker-end="url(#arr-p)" />
 
-        <rect x="592" y="18" width="268" height="76" rx="10" fill="#162032" stroke="#22c55e" stroke-width="1.5" />
-        <text x="726" y="43" text-anchor="middle" fill="#22c55e" font-size="12.5" font-weight="700">행동 출력 (6-dim)</text>
-        <text x="726" y="63" text-anchor="middle" fill="#e2e8f0" font-size="11.5">평균 μ(6) + log_std(6) → 샘플링</text>
-        <text x="726" y="81" text-anchor="middle" fill="#94a3b8" font-size="11">실제 구동 시 Actor 경로만 사용</text>
+        <rect x="592" y="18" width="268" height="76" rx="10" fill="var(--svg-box-bg)" stroke="var(--svg-green)" stroke-width="1.5" />
+        <text x="726" y="43" text-anchor="middle" fill="var(--svg-green)" font-size="12.5" font-weight="700">행동 출력 (6-dim)</text>
+        <text x="726" y="63" text-anchor="middle" fill="var(--svg-text)" font-size="11.5">평균 μ(6) + log_std(6) → 샘플링</text>
+        <text x="726" y="81" text-anchor="middle" fill="var(--svg-muted)" font-size="11">실제 구동 시 Actor 경로만 사용</text>
 
         <!-- Critic branch -->
-        <rect x="224" y="154" width="140" height="68" rx="10" fill="#162032" stroke="#f59e0b" stroke-width="1.5" />
-        <text x="294" y="180" text-anchor="middle" fill="#f59e0b" font-size="12.5" font-weight="700">Critic 은닉층 1</text>
-        <text x="294" y="200" text-anchor="middle" fill="#e2e8f0" font-size="12">Linear(256) + Tanh</text>
+        <rect x="224" y="154" width="140" height="68" rx="10" fill="var(--svg-box-bg)" stroke="var(--svg-amber)" stroke-width="1.5" />
+        <text x="294" y="180" text-anchor="middle" fill="var(--svg-amber)" font-size="12.5" font-weight="700">Critic 은닉층 1</text>
+        <text x="294" y="200" text-anchor="middle" fill="var(--svg-text)" font-size="12">Linear(256) + Tanh</text>
 
-        <line x1="364" y1="188" x2="404" y2="188" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-p)" />
+        <line x1="364" y1="188" x2="404" y2="188" stroke="var(--svg-blue)" stroke-width="2" marker-end="url(#arr-p)" />
 
-        <rect x="408" y="154" width="140" height="68" rx="10" fill="#162032" stroke="#f59e0b" stroke-width="1.5" />
-        <text x="478" y="180" text-anchor="middle" fill="#f59e0b" font-size="12.5" font-weight="700">Critic 은닉층 2</text>
-        <text x="478" y="200" text-anchor="middle" fill="#e2e8f0" font-size="12">Linear(256) + Tanh</text>
+        <rect x="408" y="154" width="140" height="68" rx="10" fill="var(--svg-box-bg)" stroke="var(--svg-amber)" stroke-width="1.5" />
+        <text x="478" y="180" text-anchor="middle" fill="var(--svg-amber)" font-size="12.5" font-weight="700">Critic 은닉층 2</text>
+        <text x="478" y="200" text-anchor="middle" fill="var(--svg-text)" font-size="12">Linear(256) + Tanh</text>
 
-        <line x1="548" y1="188" x2="588" y2="188" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-p)" />
+        <line x1="548" y1="188" x2="588" y2="188" stroke="var(--svg-blue)" stroke-width="2" marker-end="url(#arr-p)" />
 
-        <rect x="592" y="150" width="268" height="76" rx="10" fill="#162032" stroke="#f59e0b" stroke-width="1.5" />
-        <text x="726" y="175" text-anchor="middle" fill="#f59e0b" font-size="12.5" font-weight="700">상태 가치 V(s) (1-dim)</text>
-        <text x="726" y="195" text-anchor="middle" fill="#e2e8f0" font-size="11.5">현재 상태의 기대 누적 보상 점수</text>
-        <text x="726" y="213" text-anchor="middle" fill="#94a3b8" font-size="11">PPO 학습(GAE 계산) 시에만 사용</text>
+        <rect x="592" y="150" width="268" height="76" rx="10" fill="var(--svg-box-bg)" stroke="var(--svg-amber)" stroke-width="1.5" />
+        <text x="726" y="175" text-anchor="middle" fill="var(--svg-amber)" font-size="12.5" font-weight="700">상태 가치 V(s) (1-dim)</text>
+        <text x="726" y="195" text-anchor="middle" fill="var(--svg-text)" font-size="11.5">현재 상태의 기대 누적 보상 점수</text>
+        <text x="726" y="213" text-anchor="middle" fill="var(--svg-muted)" font-size="11">PPO 학습(GAE 계산) 시에만 사용</text>
       </svg>
       <div class="diagram-caption">그림 1. Stable-Baselines3 PPO MlpPolicy의 Actor / Critic 이중 분기 구조</div>
     </div>
@@ -147,46 +148,46 @@
       <svg viewBox="0 0 880 230" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <marker id="arr-ac" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-            <path d="M0,0 L8,4 L0,8 Z" fill="#38bdf8" />
+            <path d="M0,0 L8,4 L0,8 Z" fill="var(--svg-blue)" />
           </marker>
           <marker id="arr-ac-g" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-            <path d="M0,0 L8,4 L0,8 Z" fill="#22c55e" />
+            <path d="M0,0 L8,4 L0,8 Z" fill="var(--svg-green)" />
           </marker>
           <marker id="arr-ac-y" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-            <path d="M0,0 L8,4 L0,8 Z" fill="#f59e0b" />
+            <path d="M0,0 L8,4 L0,8 Z" fill="var(--svg-amber)" />
           </marker>
         </defs>
 
-        <rect x="18" y="24" width="180" height="78" rx="10" fill="#162032" stroke="#22c55e" stroke-width="1.5" />
-        <text x="108" y="49" text-anchor="middle" fill="#22c55e" font-size="12.5" font-weight="700">1. Actor (선수)</text>
-        <text x="108" y="69" text-anchor="middle" fill="#e2e8f0" font-size="11.5">행동 실행 → 실제 보상</text>
-        <text x="108" y="87" text-anchor="middle" fill="#94a3b8" font-size="11">예: 큐브 파지 성공 (+10점)</text>
+        <rect x="18" y="24" width="180" height="78" rx="10" fill="var(--svg-box-bg)" stroke="var(--svg-green)" stroke-width="1.5" />
+        <text x="108" y="49" text-anchor="middle" fill="var(--svg-green)" font-size="12.5" font-weight="700">1. Actor (선수)</text>
+        <text x="108" y="69" text-anchor="middle" fill="var(--svg-text)" font-size="11.5">행동 실행 → 실제 보상</text>
+        <text x="108" y="87" text-anchor="middle" fill="var(--svg-muted)" font-size="11">예: 큐브 파지 성공 (+10점)</text>
 
-        <rect x="18" y="132" width="180" height="78" rx="10" fill="#162032" stroke="#f59e0b" stroke-width="1.5" />
-        <text x="108" y="157" text-anchor="middle" fill="#f59e0b" font-size="12.5" font-weight="700">2. Critic (코치)</text>
-        <text x="108" y="177" text-anchor="middle" fill="#e2e8f0" font-size="11.5">기대 점수 V(s) 예측</text>
-        <text x="108" y="195" text-anchor="middle" fill="#94a3b8" font-size="11">예: 평소엔 +4점 정도 기대</text>
+        <rect x="18" y="132" width="180" height="78" rx="10" fill="var(--svg-box-bg)" stroke="var(--svg-amber)" stroke-width="1.5" />
+        <text x="108" y="157" text-anchor="middle" fill="var(--svg-amber)" font-size="12.5" font-weight="700">2. Critic (코치)</text>
+        <text x="108" y="177" text-anchor="middle" fill="var(--svg-text)" font-size="11.5">기대 점수 V(s) 예측</text>
+        <text x="108" y="195" text-anchor="middle" fill="var(--svg-muted)" font-size="11">예: 평소엔 +4점 정도 기대</text>
 
-        <path d="M198,63 L275,104" stroke="#22c55e" stroke-width="2" marker-end="url(#arr-ac-g)" />
-        <path d="M198,171 L275,130" stroke="#f59e0b" stroke-width="2" marker-end="url(#arr-ac-y)" />
+        <path d="M198,63 L275,104" stroke="var(--svg-green)" stroke-width="2" marker-end="url(#arr-ac-g)" />
+        <path d="M198,171 L275,130" stroke="var(--svg-amber)" stroke-width="2" marker-end="url(#arr-ac-y)" />
 
-        <rect x="279" y="72" width="235" height="90" rx="10" fill="#162032" stroke="#38bdf8" stroke-width="1.5" />
-        <text x="396" y="98" text-anchor="middle" fill="#38bdf8" font-size="12.5" font-weight="700">3. 어드밴티지 (Advantage) 계산</text>
-        <text x="396" y="120" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="700">A = 실제 결과 − Critic 예상 V(s)</text>
-        <text x="396" y="142" text-anchor="middle" fill="#86efac" font-size="11">"예상(+4)보다 +6점 더 잘했네!"</text>
+        <rect x="279" y="72" width="235" height="90" rx="10" fill="var(--svg-box-bg)" stroke="var(--svg-blue)" stroke-width="1.5" />
+        <text x="396" y="98" text-anchor="middle" fill="var(--svg-blue)" font-size="12.5" font-weight="700">3. 어드밴티지 (Advantage) 계산</text>
+        <text x="396" y="120" text-anchor="middle" fill="var(--svg-text-strong)" font-size="12" font-weight="700">A = 실제 결과 − Critic 예상 V(s)</text>
+        <text x="396" y="142" text-anchor="middle" fill="var(--svg-green-soft)" font-size="11">"예상(+4)보다 +6점 더 잘했네!"</text>
 
-        <path d="M514,102 L588,66" stroke="#22c55e" stroke-width="2" marker-end="url(#arr-ac-g)" />
-        <path d="M514,134 L588,170" stroke="#f59e0b" stroke-width="2" marker-end="url(#arr-ac-y)" />
+        <path d="M514,102 L588,66" stroke="var(--svg-green)" stroke-width="2" marker-end="url(#arr-ac-g)" />
+        <path d="M514,134 L588,170" stroke="var(--svg-amber)" stroke-width="2" marker-end="url(#arr-ac-y)" />
 
-        <rect x="592" y="24" width="268" height="78" rx="10" fill="#1b3b2b" stroke="#22c55e" stroke-width="1.5" />
-        <text x="726" y="49" text-anchor="middle" fill="#22c55e" font-size="12.5" font-weight="700">4-A. Actor 업데이트</text>
-        <text x="726" y="69" text-anchor="middle" fill="#e2e8f0" font-size="11.5">A &gt; 0 이면 그 행동 확률 ↑</text>
-        <text x="726" y="87" text-anchor="middle" fill="#e2e8f0" font-size="11.5">A &lt; 0 이면 그 행동 확률 ↓</text>
+        <rect x="592" y="24" width="268" height="78" rx="10" fill="var(--svg-green-bg)" stroke="var(--svg-green)" stroke-width="1.5" />
+        <text x="726" y="49" text-anchor="middle" fill="var(--svg-green)" font-size="12.5" font-weight="700">4-A. Actor 업데이트</text>
+        <text x="726" y="69" text-anchor="middle" fill="var(--svg-text)" font-size="11.5">A &gt; 0 이면 그 행동 확률 ↑</text>
+        <text x="726" y="87" text-anchor="middle" fill="var(--svg-text)" font-size="11.5">A &lt; 0 이면 그 행동 확률 ↓</text>
 
-        <rect x="592" y="132" width="268" height="78" rx="10" fill="#3b2f1b" stroke="#f59e0b" stroke-width="1.5" />
-        <text x="726" y="157" text-anchor="middle" fill="#f59e0b" font-size="12.5" font-weight="700">4-B. Critic 업데이트</text>
-        <text x="726" y="177" text-anchor="middle" fill="#e2e8f0" font-size="11.5">실제 받은 점수에 더 가깝게</text>
-        <text x="726" y="195" text-anchor="middle" fill="#e2e8f0" font-size="11.5">V(s) 예측 오차(MSE) 줄이기</text>
+        <rect x="592" y="132" width="268" height="78" rx="10" fill="var(--svg-amber-bg)" stroke="var(--svg-amber)" stroke-width="1.5" />
+        <text x="726" y="157" text-anchor="middle" fill="var(--svg-amber)" font-size="12.5" font-weight="700">4-B. Critic 업데이트</text>
+        <text x="726" y="177" text-anchor="middle" fill="var(--svg-text)" font-size="11.5">실제 받은 점수에 더 가깝게</text>
+        <text x="726" y="195" text-anchor="middle" fill="var(--svg-text)" font-size="11.5">V(s) 예측 오차(MSE) 줄이기</text>
       </svg>
       <div class="diagram-caption">그림 2. Actor와 Critic이 Advantage(기대 대비 성과)를 매개로 서로를 학습시키는 과정</div>
     </div>
@@ -271,25 +272,26 @@
     </p>
     <div class="diagram-box">
       <svg viewBox="0 0 860 115" xmlns="http://www.w3.org/2000/svg">
-        <rect x="20" y="28" width="205" height="44" rx="8" fill="#1e3a5f" stroke="#38bdf8" stroke-width="1.2" />
-        <text x="122" y="48" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="700">0% ~ 25% (prob = 0.00)</text>
-        <text x="122" y="64" text-anchor="middle" fill="#e2e8f0" font-size="11">항상 바닥 시작 (파지 집중)</text>
+        <rect x="20" y="28" width="205" height="44" rx="8" fill="var(--svg-blue-bg)" stroke="var(--svg-blue)" stroke-width="1.2" />
+        <text x="122" y="48" text-anchor="middle" fill="var(--svg-blue)" font-size="12" font-weight="700">0% ~ 25% (prob = 0.00)</text>
+        <text x="122" y="64" text-anchor="middle" fill="var(--svg-text)" font-size="11">항상 바닥 시작 (파지 집중)</text>
 
-        <rect x="233" y="28" width="368" height="44" rx="8" fill="#1b3b2b" stroke="#22c55e" stroke-width="1.2" />
-        <text x="417" y="48" text-anchor="middle" fill="#22c55e" font-size="12" font-weight="700">25% ~ 70% (prob = 0.25)</text>
-        <text x="417" y="64" text-anchor="middle" fill="#e2e8f0" font-size="11">25% 공중 파지 시작 혼합 (이송·투하 집중)</text>
+        <rect x="233" y="28" width="368" height="44" rx="8" fill="var(--svg-green-bg)" stroke="var(--svg-green)" stroke-width="1.2" />
+        <text x="417" y="48" text-anchor="middle" fill="var(--svg-green)" font-size="12" font-weight="700">25% ~ 70% (prob = 0.25)</text>
+        <text x="417" y="64" text-anchor="middle" fill="var(--svg-text)" font-size="11">25% 공중 파지 시작 혼합 (이송·투하 집중)</text>
 
-        <rect x="609" y="28" width="231" height="44" rx="8" fill="#3b2f1b" stroke="#f59e0b" stroke-width="1.2" />
-        <text x="724" y="48" text-anchor="middle" fill="#f59e0b" font-size="12" font-weight="700">70% ~ 100% (prob = 0.10)</text>
-        <text x="724" y="64" text-anchor="middle" fill="#e2e8f0" font-size="11">90% 바닥 시작 (전체 완주 마무리)</text>
+        <rect x="609" y="28" width="231" height="44" rx="8" fill="var(--svg-amber-bg)" stroke="var(--svg-amber)" stroke-width="1.2" />
+        <text x="724" y="48" text-anchor="middle" fill="var(--svg-amber)" font-size="12" font-weight="700">70% ~ 100% (prob = 0.10)</text>
+        <text x="724" y="64" text-anchor="middle" fill="var(--svg-text)" font-size="11">90% 바닥 시작 (전체 완주 마무리)</text>
 
-        <text x="20" y="96" fill="#94a3b8" font-size="11">0 스텝</text>
-        <text x="225" y="96" text-anchor="middle" fill="#94a3b8" font-size="11">25%</text>
-        <text x="601" y="96" text-anchor="middle" fill="#94a3b8" font-size="11">70%</text>
-        <text x="840" y="96" text-anchor="end" fill="#94a3b8" font-size="11">100% (종료)</text>
+        <text x="20" y="96" fill="var(--svg-muted)" font-size="11">0 스텝</text>
+        <text x="225" y="96" text-anchor="middle" fill="var(--svg-muted)" font-size="11">25%</text>
+        <text x="601" y="96" text-anchor="middle" fill="var(--svg-muted)" font-size="11">70%</text>
+        <text x="840" y="96" text-anchor="end" fill="var(--svg-muted)" font-size="11">100% (종료)</text>
       </svg>
       <div class="diagram-caption">그림 3. 학습 진행률에 따른 커리큘럼 비율 변화</div>
     </div>
   </div>
+  <script src="../theme.js"></script>
 </body>
 </html>

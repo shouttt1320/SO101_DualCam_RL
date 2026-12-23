@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-theme="dark">
+<html lang="ko">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -15,6 +15,7 @@
         <a href="../ppo_mlp.html">PPO &amp; MLP</a>
         <a href="../obs_stereo.html">32차원 관측</a>
         <a href="../sim_to_real.html">실물 전이</a>
+        <button class="theme-btn" id="themeToggle" type="button">다크 모드</button>
       </div>
     </nav>
 
@@ -90,7 +91,7 @@
             <div class="readout-grid">
               <div class="readout"><div class="k">r_approach</div><div class="v" id="s1_oapp">0.00</div></div>
               <div class="readout"><div class="k">r_grip</div><div class="v" id="s1_ogrip">0.00</div></div>
-              <div class="readout"><div class="k">Stage 1 총합</div><div class="v" id="s1_otot" style="color:#38bdf8;">0.00</div></div>
+              <div class="readout"><div class="k">Stage 1 총합</div><div class="v" id="s1_otot" style="color: var(--accent);">0.00</div></div>
             </div>
             <canvas id="c1_arm" class="chart-canvas" style="height:210px; margin-bottom:10px;"></canvas>
             <canvas id="c1_dist" class="chart-canvas" style="height:220px;"></canvas>
@@ -136,7 +137,7 @@
           <div>
             <div class="readout-grid">
               <div class="readout"><div class="k">r_hold</div><div class="v" id="s2_ohold">0.00</div></div>
-              <div class="readout"><div class="k">Stage 2 보상</div><div class="v" id="s2_otot" style="color:#38bdf8;">0.00</div></div>
+              <div class="readout"><div class="k">Stage 2 보상</div><div class="v" id="s2_otot" style="color: var(--accent);">0.00</div></div>
             </div>
             <canvas id="c2_arm" class="chart-canvas" style="height:210px; margin-bottom:10px;"></canvas>
             <canvas id="c2_z" class="chart-canvas" style="height:220px;"></canvas>
@@ -171,7 +172,7 @@
           </div>
           <div>
             <div class="readout-grid">
-              <div class="readout"><div class="k">Stage 3 보상</div><div class="v" id="s3_otot" style="color:#22c55e;">0.00</div></div>
+              <div class="readout"><div class="k">Stage 3 보상</div><div class="v" id="s3_otot" style="color: var(--ok);">0.00</div></div>
             </div>
             <canvas id="c3_arm" class="chart-canvas" style="height:210px; margin-bottom:10px;"></canvas>
             <canvas id="c3_d" class="chart-canvas" style="height:220px;"></canvas>
@@ -216,7 +217,7 @@
           </div>
           <div>
             <div class="readout-grid">
-              <div class="readout"><div class="k">Stage 4 스텝 보상</div><div class="v" id="s4_otot" style="color:#f59e0b;">0.00</div></div>
+              <div class="readout"><div class="k">Stage 4 스텝 보상</div><div class="v" id="s4_otot" style="color: var(--warn);">0.00</div></div>
             </div>
             <canvas id="c4_arm" class="chart-canvas" style="height:210px; margin-bottom:10px;"></canvas>
             <canvas id="c4_z" class="chart-canvas" style="height:220px;"></canvas>
@@ -247,8 +248,8 @@
           </div>
           <div>
             <div class="readout-grid">
-              <div class="readout"><div class="k">Stage 5 완료 보상</div><div class="v" id="s5_otot" style="color:#4ade80;">0.00</div></div>
-              <div class="readout"><div class="k">1스텝 대기 시 손익</div><div class="v" id="s5_odiff" style="color:#f87171;">-0.25</div></div>
+              <div class="readout"><div class="k">Stage 5 완료 보상</div><div class="v" id="s5_otot" style="color: var(--ok);">0.00</div></div>
+              <div class="readout"><div class="k">1스텝 대기 시 손익</div><div class="v" id="s5_odiff" style="color: var(--err);">-0.25</div></div>
             </div>
             <canvas id="c5_t" class="chart-canvas" style="height:220px;"></canvas>
           </div>
@@ -257,6 +258,7 @@
     </section>
   </div>
 
+  <script src="../../theme.js"></script>
   <script src="chart_utils.js"></script>
   <script>
     const pills = Array.from(document.querySelectorAll(".st-pill"));
@@ -401,6 +403,7 @@
     ["s4_z", "s4_g", "s4_a5"].forEach((id) => document.getElementById(id).addEventListener("input", updateS4));
     document.getElementById("s5_t").addEventListener("input", updateS5);
     window.addEventListener("resize", updateAll);
+    window.addEventListener("themechange", updateAll);
     updateAll();
   </script>
 </body>

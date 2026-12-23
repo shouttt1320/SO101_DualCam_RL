@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-theme="dark">
+<html lang="ko">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -14,6 +14,7 @@
         <a href="stereo_intercept_reward.html">Task 1 추적 보상</a>
         <a href="pick_place_rewards.html">Task 2 5단계 수식·그래프</a>
         <a href="../reward_v2.html">보상함수 v2 요약</a>
+        <button class="theme-btn" id="themeToggle" type="button">다크 모드</button>
       </div>
     </nav>
 
@@ -81,7 +82,7 @@
             <div class="readout"><div class="k">r_dist</div><div class="v" id="o_dist">0.00</div></div>
             <div class="readout"><div class="k">r_stereo_gaze</div><div class="v" id="o_gaze">0.00</div></div>
             <div class="readout"><div class="k">r_intercept</div><div class="v" id="o_int">0.00</div></div>
-            <div class="readout"><div class="k">합계 (스텝)</div><div class="v" id="o_tot" style="color:#38bdf8;">0.00</div></div>
+            <div class="readout"><div class="k">합계 (스텝)</div><div class="v" id="o_tot" style="color: var(--accent);">0.00</div></div>
           </div>
           <canvas id="c_arm" class="chart-canvas" style="height: 220px; margin-bottom: 12px;"></canvas>
           <canvas id="c_main" class="chart-canvas"></canvas>
@@ -90,6 +91,7 @@
     </div>
   </div>
 
+  <script src="../../theme.js"></script>
   <script src="chart_utils.js"></script>
   <script>
     const sDist = document.getElementById("s_dist");
@@ -148,6 +150,7 @@
 
     [sDist, sProg, sUv, sVis].forEach((el) => el.addEventListener("input", update));
     window.addEventListener("resize", update);
+    window.addEventListener("themechange", update);
     update();
   </script>
 </body>

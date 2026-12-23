@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-theme="dark">
+<html lang="ko">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -13,7 +13,7 @@
       <div class="brand">
         <div class="brand-top">
           <span class="brand-tag">MuJoCo · PPO</span>
-          <button class="theme-btn" id="themeToggle" type="button">Light / Dark</button>
+          <button class="theme-btn" id="themeToggle" type="button">다크 모드</button>
         </div>
         <h1>SO-101 Dual-Cam RL</h1>
         <p>Engineering &amp; Sim-to-Real Log</p>
@@ -106,34 +106,34 @@
           <svg viewBox="0 0 920 215" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-                <path d="M0,0 L8,4 L0,8 Z" fill="#38bdf8" />
+                <path d="M0,0 L8,4 L0,8 Z" fill="var(--svg-blue)" />
               </marker>
               <marker id="arr-g" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-                <path d="M0,0 L8,4 L0,8 Z" fill="#22c55e" />
+                <path d="M0,0 L8,4 L0,8 Z" fill="var(--svg-green)" />
               </marker>
             </defs>
-            <rect x="18" y="22" width="190" height="88" rx="12" fill="#162032" stroke="#38bdf8" stroke-width="1.5" />
-            <text x="113" y="48" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="700">1. 관측 생성 (32-dim)</text>
-            <text x="113" y="69" text-anchor="middle" fill="#e2e8f0" font-size="11.5">관절(12) + 손끝 FK(3)</text>
-            <text x="113" y="89" text-anchor="middle" fill="#94a3b8" font-size="11.5">양안 큐브·상자(14) + 메타(3)</text>
-            <line x1="208" y1="66" x2="248" y2="66" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr)" />
-            <rect x="252" y="22" width="185" height="88" rx="12" fill="#162032" stroke="#38bdf8" stroke-width="1.5" />
-            <text x="344" y="48" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="700">2. PPO MLP 정책</text>
-            <text x="344" y="69" text-anchor="middle" fill="#e2e8f0" font-size="11.5">32 → 256 → 256 → 6</text>
-            <text x="344" y="89" text-anchor="middle" fill="#94a3b8" font-size="11.5">action ∈ [-1, 1] 6개 출력</text>
-            <line x1="437" y1="66" x2="477" y2="66" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr)" />
-            <rect x="481" y="22" width="195" height="88" rx="12" fill="#162032" stroke="#38bdf8" stroke-width="1.5" />
-            <text x="578" y="48" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="700">3. 증분 제어 (Delta)</text>
-            <text x="578" y="69" text-anchor="middle" fill="#e2e8f0" font-size="11.5">delta_q = action × 0.07 rad</text>
-            <text x="578" y="89" text-anchor="middle" fill="#94a3b8" font-size="11.5">ctrl = clip(ctrl + delta_q)</text>
-            <line x1="676" y1="66" x2="716" y2="66" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr)" />
-            <rect x="720" y="22" width="182" height="88" rx="12" fill="#162032" stroke="#22c55e" stroke-width="1.5" />
-            <text x="811" y="48" text-anchor="middle" fill="#22c55e" font-size="13" font-weight="700">4. 물리 / 실물 구동</text>
-            <text x="811" y="69" text-anchor="middle" fill="#e2e8f0" font-size="11.5">MuJoCo (10 step) 또는</text>
-            <text x="811" y="89" text-anchor="middle" fill="#94a3b8" font-size="11.5">STS3215 서보 + Safety</text>
-            <path d="M811,110 L811,168 L113,168 L113,114" fill="none" stroke="#22c55e" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arr-g)" />
-            <rect x="315" y="150" width="290" height="32" rx="8" fill="#0f172a" stroke="#22c55e" stroke-width="1" />
-            <text x="460" y="170" text-anchor="middle" fill="#86efac" font-size="12" font-weight="600">다음 관측(obs) &amp; 보상(reward) 피드백 루프 (50Hz)</text>
+            <rect x="18" y="22" width="190" height="88" rx="12" fill="var(--svg-box-bg)" stroke="var(--svg-blue)" stroke-width="1.5" />
+            <text x="113" y="48" text-anchor="middle" fill="var(--svg-blue)" font-size="13" font-weight="700">1. 관측 생성 (32-dim)</text>
+            <text x="113" y="69" text-anchor="middle" fill="var(--svg-text)" font-size="11.5">관절(12) + 손끝 FK(3)</text>
+            <text x="113" y="89" text-anchor="middle" fill="var(--svg-muted)" font-size="11.5">양안 큐브·상자(14) + 메타(3)</text>
+            <line x1="208" y1="66" x2="248" y2="66" stroke="var(--svg-blue)" stroke-width="2" marker-end="url(#arr)" />
+            <rect x="252" y="22" width="185" height="88" rx="12" fill="var(--svg-box-bg)" stroke="var(--svg-blue)" stroke-width="1.5" />
+            <text x="344" y="48" text-anchor="middle" fill="var(--svg-blue)" font-size="13" font-weight="700">2. PPO MLP 정책</text>
+            <text x="344" y="69" text-anchor="middle" fill="var(--svg-text)" font-size="11.5">32 → 256 → 256 → 6</text>
+            <text x="344" y="89" text-anchor="middle" fill="var(--svg-muted)" font-size="11.5">action ∈ [-1, 1] 6개 출력</text>
+            <line x1="437" y1="66" x2="477" y2="66" stroke="var(--svg-blue)" stroke-width="2" marker-end="url(#arr)" />
+            <rect x="481" y="22" width="195" height="88" rx="12" fill="var(--svg-box-bg)" stroke="var(--svg-blue)" stroke-width="1.5" />
+            <text x="578" y="48" text-anchor="middle" fill="var(--svg-blue)" font-size="13" font-weight="700">3. 증분 제어 (Delta)</text>
+            <text x="578" y="69" text-anchor="middle" fill="var(--svg-text)" font-size="11.5">delta_q = action × 0.07 rad</text>
+            <text x="578" y="89" text-anchor="middle" fill="var(--svg-muted)" font-size="11.5">ctrl = clip(ctrl + delta_q)</text>
+            <line x1="676" y1="66" x2="716" y2="66" stroke="var(--svg-blue)" stroke-width="2" marker-end="url(#arr)" />
+            <rect x="720" y="22" width="182" height="88" rx="12" fill="var(--svg-box-bg)" stroke="var(--svg-green)" stroke-width="1.5" />
+            <text x="811" y="48" text-anchor="middle" fill="var(--svg-green)" font-size="13" font-weight="700">4. 물리 / 실물 구동</text>
+            <text x="811" y="69" text-anchor="middle" fill="var(--svg-text)" font-size="11.5">MuJoCo (10 step) 또는</text>
+            <text x="811" y="89" text-anchor="middle" fill="var(--svg-muted)" font-size="11.5">STS3215 서보 + Safety</text>
+            <path d="M811,110 L811,168 L113,168 L113,114" fill="none" stroke="var(--svg-green)" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arr-g)" />
+            <rect x="315" y="150" width="290" height="32" rx="8" fill="var(--svg-pill-bg)" stroke="var(--svg-green)" stroke-width="1" />
+            <text x="460" y="170" text-anchor="middle" fill="var(--svg-green-soft)" font-size="12" font-weight="600">다음 관측(obs) &amp; 보상(reward) 피드백 루프 (50Hz)</text>
           </svg>
           <div class="diagram-caption">그림 1. SO-101 강화학습 폐루프(Closed-Loop) 제어 파이프라인</div>
         </div>
@@ -363,15 +363,6 @@
     </main>
   </div>
 
-  <script>
-    const root = document.documentElement;
-    const saved = localStorage.getItem("so101_rl_theme");
-    if (saved) root.setAttribute("data-theme", saved);
-    document.getElementById("themeToggle").addEventListener("click", () => {
-      const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      root.setAttribute("data-theme", next);
-      localStorage.setItem("so101_rl_theme", next);
-    });
-  </script>
+  <script src="theme.js"></script>
 </body>
 </html>
