@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SO-101 Dual-Cam RL Engineering Log</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="layout">
+    <!-- Left Sticky Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-top">
+          <span class="brand-tag">MuJoCo · PPO</span>
+          <button class="theme-btn" id="themeToggle" type="button">Light / Dark</button>
+        </div>
+        <h1>SO-101 Dual-Cam RL</h1>
+        <p>Engineering &amp; Sim-to-Real Log</p>
+      </div>
+
+      <div>
+        <div class="nav-group-title">Overview</div>
+        <ul class="nav-list">
+          <li><a href="#overview">프로젝트 개요 &amp; 구조</a></li>
+          <li><a href="#demos">시뮬레이션 시연</a></li>
+          <li><a href="#roadmap">전체 개선 흐름</a></li>
+          <li><a href="#benchmarks">정량 성능 비교</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <div class="nav-group-title">Phase Logs (1 – 5)</div>
+        <ul class="nav-list">
+          <li><a href="#phase-1">Phase 1 · Task 1 추적 <span class="nav-date">11/21</span></a></li>
+          <li><a href="#phase-2">Phase 2 · Task 2 v1 <span class="nav-date">12/05</span></a></li>
+          <li><a href="#phase-3">Phase 3 · Reward v2 <span class="nav-date">12/06</span></a></li>
+          <li><a href="#phase-4">Phase 4 · Real-Aligned &amp; DR <span class="nav-date">12/16</span></a></li>
+          <li><a href="#phase-5">Phase 5 · 실물 배포·안전 <span class="nav-date">12/21</span></a></li>
+        </ul>
+      </div>
+
+      <div>
+        <div class="nav-group-title">Reference</div>
+        <ul class="nav-list">
+          <li><a href="#troubleshooting">상세 개선·트러블슈팅</a></li>
+          <li><a href="#glossary">용어 정리 (Glossary)</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <div class="nav-group-title">Deep Dive Guides</div>
+        <ul class="nav-list">
+          <li><a href="pages/ppo_mlp.html">PPO &amp; MLP 구조 <span class="nav-date">→</span></a></li>
+          <li><a href="pages/obs_stereo.html">32차원 관측 &amp; 스테레오 <span class="nav-date">→</span></a></li>
+          <li><a href="pages/reward_v2.html">5단계 보상함수 v2 <span class="nav-date">→</span></a></li>
+          <li><a href="pages/rewards/pick_place_rewards.html">수식·인터랙티브 그래프 <span class="nav-date">→</span></a></li>
+          <li><a href="pages/sim_to_real.html">실물 전이 &amp; 안전장치 <span class="nav-date">→</span></a></li>
+        </ul>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <section id="overview" class="hero">
+        <div class="badge">SO-101 6-DOF · Dual Wrist Camera · MuJoCo PPO</div>
+        <h2>SO-101 양안 카메라 강화학습 및 Sim-to-Real 연구 일지</h2>
+        <p class="subtitle">
+          손목 양안 카메라가 달린 6-DOF 로봇 팔(SO-101)을 MuJoCo 시뮬레이터에서 PPO로 학습시켜 Pick-and-Place 성공률을
+          <code>40% → 90%</code>로 끌어올리고, 실물 로봇에 배포하기까지의 개선 흐름과 트러블슈팅을 기록한 로그입니다.
+        </p>
+      </section>
+
+      <div class="grid">
+        <a class="link-card" href="pages/rewards/stereo_intercept_reward.html">
+          <div class="card-label">Task 1 (기초 추적 과제)</div>
+          <div class="card-val">Active Stereo Intercept →</div>
+          <div class="card-desc">움직이는 빨간 큐브를 양안으로 쫓는 28차원 환경 (클릭 시 수식·그래프)</div>
+        </a>
+        <a class="link-card" href="pages/reward_v2.html">
+          <div class="card-label">Task 2 (핵심 과제)</div>
+          <div class="card-val">Pick-and-Place (90%) →</div>
+          <div class="card-desc">32차원 관측 + Reward v2 5단계 제어, 공식 평가 9/10 달성</div>
+        </a>
+        <a class="link-card" href="pages/ppo_mlp.html">
+          <div class="card-label">정책 신경망</div>
+          <div class="card-val">32 → 256 → 256 → 6 →</div>
+          <div class="card-desc">Actor-Critic 2층 MLP 기반 50Hz 증분 각도 제어 (max 0.07 rad)</div>
+        </a>
+      </div>
+
+      <section id="demos">
+        <h2>시뮬레이션 시연 및 양안 시야</h2>
+        <div class="media-grid">
+          <div class="media-card">
+            <img src="../media/eval_pick_place_demo.gif" alt="SO-101 Pick-and-Place PPO 시연 GIF" />
+            <div class="caption">Task 2 PPO (Reward v2) 평가 시연 — Overview / Left Wrist / Right Wrist</div>
+          </div>
+          <div class="media-card">
+            <img src="../media/stereo_scene_check.png" alt="SO-101 양안 카메라 씬 검증 이미지" />
+            <div class="caption">MuJoCo 양안 손목 카메라(<code>cam_left</code> / <code>cam_right</code>) 씬 검증</div>
+          </div>
+        </div>
+
+        <div class="diagram-box">
+          <svg viewBox="0 0 920 215" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" fill="#38bdf8" />
+              </marker>
+              <marker id="arr-g" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" fill="#22c55e" />
+              </marker>
+            </defs>
+            <rect x="18" y="22" width="190" height="88" rx="12" fill="#162032" stroke="#38bdf8" stroke-width="1.5" />
+            <text x="113" y="48" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="700">1. 관측 생성 (32-dim)</text>
+            <text x="113" y="69" text-anchor="middle" fill="#e2e8f0" font-size="11.5">관절(12) + 손끝 FK(3)</text>
+            <text x="113" y="89" text-anchor="middle" fill="#94a3b8" font-size="11.5">양안 큐브·상자(14) + 메타(3)</text>
+            <line x1="208" y1="66" x2="248" y2="66" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr)" />
+            <rect x="252" y="22" width="185" height="88" rx="12" fill="#162032" stroke="#38bdf8" stroke-width="1.5" />
+            <text x="344" y="48" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="700">2. PPO MLP 정책</text>
+            <text x="344" y="69" text-anchor="middle" fill="#e2e8f0" font-size="11.5">32 → 256 → 256 → 6</text>
+            <text x="344" y="89" text-anchor="middle" fill="#94a3b8" font-size="11.5">action ∈ [-1, 1] 6개 출력</text>
+            <line x1="437" y1="66" x2="477" y2="66" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr)" />
+            <rect x="481" y="22" width="195" height="88" rx="12" fill="#162032" stroke="#38bdf8" stroke-width="1.5" />
+            <text x="578" y="48" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="700">3. 증분 제어 (Delta)</text>
+            <text x="578" y="69" text-anchor="middle" fill="#e2e8f0" font-size="11.5">delta_q = action × 0.07 rad</text>
+            <text x="578" y="89" text-anchor="middle" fill="#94a3b8" font-size="11.5">ctrl = clip(ctrl + delta_q)</text>
+            <line x1="676" y1="66" x2="716" y2="66" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr)" />
+            <rect x="720" y="22" width="182" height="88" rx="12" fill="#162032" stroke="#22c55e" stroke-width="1.5" />
+            <text x="811" y="48" text-anchor="middle" fill="#22c55e" font-size="13" font-weight="700">4. 물리 / 실물 구동</text>
+            <text x="811" y="69" text-anchor="middle" fill="#e2e8f0" font-size="11.5">MuJoCo (10 step) 또는</text>
+            <text x="811" y="89" text-anchor="middle" fill="#94a3b8" font-size="11.5">STS3215 서보 + Safety</text>
+            <path d="M811,110 L811,168 L113,168 L113,114" fill="none" stroke="#22c55e" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arr-g)" />
+            <rect x="315" y="150" width="290" height="32" rx="8" fill="#0f172a" stroke="#22c55e" stroke-width="1" />
+            <text x="460" y="170" text-anchor="middle" fill="#86efac" font-size="12" font-weight="600">다음 관측(obs) &amp; 보상(reward) 피드백 루프 (50Hz)</text>
+          </svg>
+          <div class="diagram-caption">그림 1. SO-101 강화학습 폐루프(Closed-Loop) 제어 파이프라인</div>
+        </div>
+      </section>
+
+      <section id="roadmap">
+        <h2>전체 개선 흐름 (Phase 1 → Phase 5)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 14%;">단계</th>
+              <th style="width: 24%;">핵심 목표</th>
+              <th style="width: 26%;">발견된 문제 / 병목</th>
+              <th>해결 및 다음 단계</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Phase 1</strong><br /><code>11/21</code></td>
+              <td>Task 1 능동 스테레오 추적</td>
+              <td>동적 표적을 양안 시야로 쫓는 기본 제어 검증</td>
+              <td>28차원 관측 + <code>02_train_ppo.py</code>로 스테레오 시차 추적 검증</td>
+            </tr>
+            <tr>
+              <td><strong>Phase 2</strong><br /><code>12/05</code></td>
+              <td>Task 2 Pick-and-Place v1</td>
+              <td>바닥 파지는 20/20 성공하나 상자 위 <code>z&gt;0.08m</code> 정체(<code>S4_hover_high</code>, 40%)</td>
+              <td>보상 해킹 원인(호버링 보상 &gt; 완료 보상) 분석</td>
+            </tr>
+            <tr>
+              <td><strong>Phase 3</strong><br /><code>12/06</code></td>
+              <td>Reward v2 개선</td>
+              <td>경계 왕복 파밍 및 후반 정책 진동 억제 필요</td>
+              <td><code>RELEASE_Z</code> 게이트, Hover-Proof(<code>300+2.6R</code>), 래칫 도입 → <strong>90% 달성</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Phase 4</strong><br /><code>12/16</code></td>
+              <td>Real-Aligned &amp; 도메인 랜덤화</td>
+              <td>시뮬레이션 상자 크기·파지 개방 기준과 실물 차이, 센서 갭</td>
+              <td><code>PPO_25</code>(명시적 개방 <code>g≥0.22</code>) + <code>PPO_26</code>(물리·카메라·지연 DR) 학습</td>
+            </tr>
+            <tr>
+              <td><strong>Phase 5</strong><br /><code>12/21~</code></td>
+              <td>실물 로봇 배포 및 안전 감시</td>
+              <td>실물 추론 시 큐브는 보이나 팔이 비비 꼬이는 현상 발생</td>
+              <td><code>PinchFK</code> 복구, 카메라·홈포즈 검증; J1/J5 방향 및 <code>stereo_box</code> 점검 진행 중</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="benchmarks">
+        <h2>정량 성능 비교 (v1 vs Reward v2)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>평가 지표 (바닥 시작, <code>curriculum_grasp_prob=0.0</code>)</th>
+              <th>v1 베이스라인</th>
+              <th>Reward v2 (<code>PPO_22</code>)</th>
+              <th>변화</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>EvalCallback</code> 최고 성공률</td>
+              <td><code>80.0%</code> (n=10)</td>
+              <td><strong><code>100.0%</code> (20/20)</strong></td>
+              <td><span class="pill pill-ok">+20.0%p</span></td>
+            </tr>
+            <tr>
+              <td><code>EvalCallback</code> 최종 성공률</td>
+              <td><code>40.0%</code> (n=10)</td>
+              <td><strong><code>95.0%</code> (19/20)</strong></td>
+              <td><span class="pill pill-ok">+55.0%p</span></td>
+            </tr>
+            <tr>
+              <td>독립 평가 (<code>seed=0..19</code>, 20 eps)</td>
+              <td><code>8/20 (40.0%)</code></td>
+              <td><strong><code>18/20 (90.0%)</code></strong></td>
+              <td><span class="pill pill-ok">+50.0%p</span></td>
+            </tr>
+            <tr>
+              <td><code>S4_hover_high</code> 상공 정체 실패</td>
+              <td><code>6건</code> (실패의 50%)</td>
+              <td><strong><code>0건</code> (완전 해소)</strong></td>
+              <td><span class="pill pill-ok">-6건</span></td>
+            </tr>
+            <tr>
+              <td>공식 평가 <code>07_eval_pick_place.py</code> (10 eps)</td>
+              <td><code>5/10 (50.0%)</code></td>
+              <td><strong><code>9/10 (90.0%)</code></strong></td>
+              <td><span class="pill pill-ok">+40.0%p</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="phases">
+        <h2>단계별 상세 기록 (Phase Logs)</h2>
+
+        <div class="phase-card" id="phase-1">
+          <div class="phase-head">
+            <span class="phase-title">Phase 1 · Task 1 능동 스테레오 추적 환경 구축 (11/21)</span>
+            <span class="pill pill-info">28-dim · 50Hz</span>
+          </div>
+          <p><code>envs/so101_stereo_intercept_env.py</code>와 <code>scripts/02_train_ppo.py</code>로 평면 이동 큐브를 양안 시야 중앙에 유지하며 3.2cm 이내로 접근하는 기초 환경 구축.</p>
+        </div>
+
+        <div class="phase-card" id="phase-2">
+          <div class="phase-head">
+            <span class="phase-title">Phase 2 · Task 2 Pick-and-Place v1 베이스라인 (12/05)</span>
+            <span class="pill pill-warn">40% 성공률 · S4 정체</span>
+          </div>
+          <p><code>SO101PickPlaceEnv</code>(32-dim)와 <code>scripts/06_train_pick_place_ppo.py</code> 구축. 바닥 파지는 20/20 성공했으나 <code>Stage 4</code> 진입에 높이 조건이 없어 상자 위 <code>z&gt;0.08m</code>에서 버티며 점수를 파밍하는 <code>S4_hover_high</code> 발생.</p>
+        </div>
+
+        <div class="phase-card" id="phase-3">
+          <div class="phase-head">
+            <span class="phase-title">Phase 3 · Reward v2 개선으로 성공률 40% → 90% 달성 (12/06)</span>
+            <span class="pill pill-ok">90% · Hover-Proof</span>
+          </div>
+          <p><code>RELEASE_Z</code> 게이트, 단조 보상 계층, <code>300 + 2.6 × rem</code> 완료 보너스, 일방향 래칫(<code>_min_release_z</code>), 드롭 페널티(<code>-10.0</code>), 선형 LR 감쇠(<code>3e-4 → 3e-5</code>), <code>target_kl=0.03</code> 적용으로 <code>S4_hover_high</code> 0건 달성.</p>
+        </div>
+
+        <div class="phase-card" id="phase-4">
+          <div class="phase-head">
+            <span class="phase-title">Phase 4 · Real-to-Sim 정렬 및 도메인 랜덤화(PPO_25/26) (12/16)</span>
+            <span class="pill pill-info">Real-Aligned · DR</span>
+          </div>
+          <p>실물 상자 규격(<code>0.036×0.030m</code>) 및 명시적 그리퍼 개방 조건(<code>RELEASE_GRIP_NORM_MIN=0.22</code>) 반영. 추가로 물리(질량·마찰·게인), 카메라 바이어스/드롭, <code>qpos</code> 오프셋, 액션 지연을 섞는 <code>domain_rand</code> 모드 구현(<code>best_model_ppo26_dr_r1.zip</code>).</p>
+        </div>
+
+        <div class="phase-card" id="phase-5">
+          <div class="phase-head">
+            <span class="phase-title">Phase 5 · 실물 배포 파이프라인 및 SafetyMonitor 이식 (12/21~)</span>
+            <span class="pill pill-warn">Sim-to-Real 검증 중</span>
+          </div>
+          <p><code>Robot_Arm_Project</code>에서 <code>STS3215Driver</code>, <code>MultiCameraCapture</code>, <code>calibration.json</code>, <code>SafetyMonitor</code>(과부하 65%·스톨·과열 65℃ 차단, Anti-Windup 8°)를 이식하고 <code>scripts/08_deploy_pick_place_real.py</code>를 구현.</p>
+        </div>
+      </section>
+
+      <section id="troubleshooting">
+        <h2>상세 개선 및 트러블슈팅 내역</h2>
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 14%;">상태</th>
+              <th style="width: 26%;">항목</th>
+              <th>원인 분석 및 조치 결과</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="pill pill-ok">해결 완료</span></td>
+              <td><code>S4_hover_high</code> 상공 정체</td>
+              <td>상공에서도 <code>Stage 4</code> 점수가 높던 구조를 <code>RELEASE_Z</code> 게이트와 <code>2.60 &gt; 2.35</code> 완료 보너스로 차단해 6건 → 0건 해소</td>
+            </tr>
+            <tr>
+              <td><span class="pill pill-ok">해결 완료</span></td>
+              <td>실물 <code>pinch_pos</code> <code>[0,0,0]</code> 버그</td>
+              <td><code>obs[12:15]</code>가 0으로 들어가던 문제를 MuJoCo <code>mj_kinematics</code> 기반 <code>PinchFK</code>(<code>[0.2035, -0.0005, 0.1769] m</code>)로 수정</td>
+            </tr>
+            <tr>
+              <td><span class="pill pill-ok">정상 확인</span></td>
+              <td>좌/우 카메라 방향 및 시차</td>
+              <td>시뮬레이터(<code>u_L=0.032, u_R=0.513, disp=-0.481</code>)와 실물 프리뷰의 시차 부호(<code>-</code>) 일치 및 2·3·4·6번 관절 방향 확인</td>
+            </tr>
+            <tr>
+              <td><span class="pill pill-ok">개선 적용</span></td>
+              <td><code>black_box</code> 오검출 완화</td>
+              <td>구석 그림자 오검출을 줄이기 위해 <code>min_pixels=350</code> 상향 및 Stage 1 단독 디버그용 <code>--ignore-box</code>, <code>--debug</code> 추가</td>
+            </tr>
+            <tr>
+              <td><span class="pill pill-err">점검 진행 중</span></td>
+              <td>실물 비비 꼬임 잔여 원인</td>
+              <td>시작 포즈가 <code>0°</code>인 1번(<code>shoulder_pan</code>)·5번(<code>wrist_roll</code>) 회전 부호 검증 및 <code>best_model_ppo26_dr_r1.zip</code> 50Hz 비교 테스트 예정</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="glossary">
+        <h2>용어 정리 (Glossary)</h2>
+        <div class="glossary-grid">
+          <div class="glossary-item">
+            <strong>PPO (Proximal Policy Optimization)</strong>
+            <span>정책이 한 번에 너무 급격히 바뀌지 않도록 <code>clip_range</code>와 <code>target_kl</code>로 변화 폭을 제한하며 안정적으로 학습하는 강화학습 알고리즘.</span>
+          </div>
+          <div class="glossary-item">
+            <strong>Actor &amp; Critic</strong>
+            <span><strong>Actor(<code>pi</code>)</strong>는 관측을 보고 관절 행동을 출력하는 정책망, <strong>Critic(<code>vf</code>)</strong>은 현재 상태의 기대 보상 <code>V(s)</code>를 예측해 Advantage 계산을 돕는 가치망.</span>
+          </div>
+          <div class="glossary-item">
+            <strong>Advantage (A)</strong>
+            <span>실제로 얻은 보상이 Critic의 평균 예상 점수 <code>V(s)</code>보다 얼마나 높았는지 나타내는 기대 초과분. <code>A &gt; 0</code>인 행동의 확률을 높인다.</span>
+          </div>
+          <div class="glossary-item">
+            <strong>Delta Control (증분 제어)</strong>
+            <span>절대 목표 각도를 바로 출력하지 않고 현재 목표 각도(<code>ctrl</code>)에 <code>action × 0.07 rad</code>만큼만 더해 부드럽게 움직이는 제어 방식.</span>
+          </div>
+          <div class="glossary-item">
+            <strong>Disparity (양안 시차, disp = u_L - u_R)</strong>
+            <span>왼쪽 손목 카메라와 오른쪽 손목 카메라 화면에서 물체가 찍힌 가로 좌표 차이. 거리가 가까울수록 시차 크기가 커져 깊이 단서가 된다.</span>
+          </div>
+          <div class="glossary-item">
+            <strong>PinchFK (Forward Kinematics)</strong>
+            <span>6개 관절 각도(<code>qpos</code>)를 이용해 로봇 베이스 원점 기준 집게 끝(<code>pinch_site</code>)의 3차원 좌표 <code>(x, y, z)</code>를 계산하는 정기구학.</span>
+          </div>
+          <div class="glossary-item">
+            <strong>gripper_err (파지 부하 프록시)</strong>
+            <span><code>ctrl[5] - qpos[5]</code>(그리퍼 목표 각도 - 실제 각도). 실물 촉각 센서 없이도 큐브를 물어 집게가 막히면 오차가 커지는 점을 이용한다.</span>
+          </div>
+          <div class="glossary-item">
+            <strong>Hover-Proof Reward</strong>
+            <span>상자 위 공중에서 버티며 스텝 보상을 계속 타 먹는 꼼수를 막기 위해, 1스텝 빨리 완료할 때 얻는 보너스(<code>2.60</code>)를 대기 보상 상한(<code>2.35</code>)보다 크게 둔 설계.</span>
+          </div>
+          <div class="glossary-item">
+            <strong>Domain Randomization (DR)</strong>
+            <span>시뮬레이션의 질량·마찰·게인·카메라 바이어스·액션 지연을 매 에피소드 무작위로 바꿔 실물 환경 오차에도 버티는 정책을 학습시키는 기법.</span>
+          </div>
+          <div class="glossary-item">
+            <strong>SafetyMonitor &amp; Anti-Windup</strong>
+            <span>서보의 과부하(65%)·스톨·과열(65℃) 감지 시 즉시 토크를 끄고, 로봇이 막혔을 때 목표 각도가 실제 각도보다 <code>8°</code> 이상 앞서가지 못하게 막는 안전장치.</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const root = document.documentElement;
+    const saved = localStorage.getItem("so101_rl_theme");
+    if (saved) root.setAttribute("data-theme", saved);
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      localStorage.setItem("so101_rl_theme", next);
+    });
+  </script>
+</body>
+</html>

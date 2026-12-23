@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task 1 보상함수: Active Stereo Intercept — SO-101 RL 가이드</title>
+  <link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+  <div class="container">
+    <nav class="topbar">
+      <a href="../../index.html">← 가이드 홈으로</a>
+      <div class="nav-links">
+        <a href="stereo_intercept_reward.html">Task 1 추적 보상</a>
+        <a href="pick_place_rewards.html">Task 2 5단계 수식·그래프</a>
+        <a href="../reward_v2.html">보상함수 v2 요약</a>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <div class="badge">Reward Function · Task 1 (envs/so101_stereo_intercept_env.py)</div>
+      <h1>Task 1: Active Stereo Moving Target Intercept 보상함수</h1>
+      <p class="subtitle">움직이는 빨간 큐브를 양안 시야 중앙에 담으면서 그리퍼 끝을 3.2cm 이내로 접근시키는 보상 수식과 인터랙티브 그래프입니다.</p>
+    </header>
+
+    <h2>1. 항목별 수식 · 코드 · 의미</h2>
+    <div class="term-cards">
+      <div class="term-card">
+        <div class="tc-head"><span class="tc-title">1) 거리 &amp; 접근 보상 (R<sub>dist</sub>)</span><span class="plus">[접근 + / 후퇴 −]</span></div>
+        <div class="tc-math"><i>R</i><sub>dist</sub> = 0.6 · <i>e</i><sup>−6<i>d</i></sup> + 15.0 · (<i>d</i><sub>prev</sub> − <i>d</i>)</div>
+        <div class="tc-code">r_dist = 0.6 * float(np.exp(-6.0 * dist_3d)) + 15.0 * (self._prev_dist_3d - dist_3d)</div>
+        <div class="tc-desc">로봇 팔 끝이 큐브에 <strong>가까워질수록(<i>d</i> → 0)</strong> <code>0.6·e<sup>−6d</sup></code>가 커지고, 직전 스텝보다 다가간 거리만큼 <code>15.0</code>배 속도 보상을 줍니다.</div>
+      </div>
+
+      <div class="term-card">
+        <div class="tc-head"><span class="tc-title">2) 양안 시선 정렬 보상 (R<sub>stereo_gaze</sub>)</span><span class="plus">[중앙 +]</span></div>
+        <div class="tc-math"><i>R</i><sub>gaze</sub> = 0.25 · <i>v</i><sub>both</sub> · <i>e</i><sup>−1.5(<i>u</i><sub>c</sub><sup>2</sup> + <i>v</i><sub>c</sub><sup>2</sup>)</sup> − 0.2 · (1 − <i>v</i><sub>both</sub>)</div>
+        <div class="tc-code">r_stereo_gaze = 0.25 * vis_both * float(np.exp(-1.5 * (u_center ** 2 + v_center ** 2))) - 0.2 * (1.0 - vis_both)</div>
+        <div class="tc-desc">양안 카메라 모두에 큐브가 보이고(<i>v</i><sub>both</sub>=1) 화면 중앙(<i>u</i><sub>c</sub>,<i>v</i><sub>c</sub> ≈ 0)에 둘수록 <code>+0.25</code>, 시야에서 놓치면 <code>−0.2</code> 감점됩니다.</div>
+      </div>
+
+      <div class="term-card">
+        <div class="tc-head"><span class="tc-title">3) 포착 완료 보너스 (R<sub>intercept</sub>)</span><span class="plus">[완료 +]</span></div>
+        <div class="tc-math"><i>R</i><sub>intercept</sub> = 150.0 + 0.5 · (<i>T</i><sub>max</sub> − <i>t</i>) &nbsp; (<i>d</i> &lt; 0.032 m)</div>
+        <div class="tc-code">r_intercept = (150.0 + 0.5 * (self.max_episode_steps - self._step_count)) if is_success else 0.0</div>
+        <div class="tc-desc">3.2cm 이내로 도달하면 기본 <code>+150</code>과 함께 <strong>빨리 잡을수록(남은 스텝이 많을수록)</strong> 추가 보너스를 받고 에피소드를 종료합니다.</div>
+      </div>
+
+      <div class="term-card">
+        <div class="tc-head"><span class="tc-title">4) 부드러움 &amp; 바닥 충돌 페널티 (R<sub>smooth</sub>, R<sub>table</sub>)</span><span class="minus">[안전 감점 −]</span></div>
+        <div class="tc-math"><i>R</i><sub>smooth</sub> = −0.02 · ∑ (<i>a</i><sub><i>i</i></sub> − <i>a</i><sub>prev,<i>i</i></sub>)<sup>2</sup> , &nbsp;&nbsp; <i>R</i><sub>table</sub> = −1.0 (<i>z</i><sub>tip</sub> &lt; 0.005 m &amp; <i>d</i> &gt; 0.04 m)</div>
+        <div class="tc-code">r_smooth = -0.02 * float(np.sum((action - self._prev_action) ** 2)) | r_table = -1.0 if (tip_pos[2] &lt; 0.005 and dist_3d &gt; 0.04) else 0.0</div>
+        <div class="tc-desc">관절을 급격하게 꺾거나 큐브 밖에서 책상 바닥에 부딪히면 감점합니다.</div>
+      </div>
+    </div>
+
+    <h2>2. 로봇 팔 움직임에 따른 실시간 보상 그래프</h2>
+    <div class="sim-panel">
+      <div class="sim-grid">
+        <div class="controls">
+          <div class="slider-row">
+            <label>그리퍼-큐브 거리 dist_3d (m) <span class="val" id="v_dist">0.12</span></label>
+            <input type="range" id="s_dist" min="0.00" max="0.35" step="0.005" value="0.12" />
+          </div>
+          <div class="slider-row">
+            <label>스텝당 접근량 Δdist (m) <span class="val" id="v_prog">0.005</span></label>
+            <input type="range" id="s_prog" min="-0.02" max="0.02" step="0.001" value="0.005" />
+          </div>
+          <div class="slider-row">
+            <label>시야 중심 오차 r_uv <span class="val" id="v_uv">0.20</span></label>
+            <input type="range" id="s_uv" min="0.00" max="1.20" step="0.05" value="0.20" />
+          </div>
+          <div class="slider-row">
+            <label>양안 동시 가시성 vis_both <span class="val" id="v_vis">1</span></label>
+            <input type="range" id="s_vis" min="0" max="1" step="1" value="1" />
+          </div>
+        </div>
+
+        <div>
+          <div class="readout-grid">
+            <div class="readout"><div class="k">r_dist</div><div class="v" id="o_dist">0.00</div></div>
+            <div class="readout"><div class="k">r_stereo_gaze</div><div class="v" id="o_gaze">0.00</div></div>
+            <div class="readout"><div class="k">r_intercept</div><div class="v" id="o_int">0.00</div></div>
+            <div class="readout"><div class="k">합계 (스텝)</div><div class="v" id="o_tot" style="color:#38bdf8;">0.00</div></div>
+          </div>
+          <canvas id="c_arm" class="chart-canvas" style="height: 220px; margin-bottom: 12px;"></canvas>
+          <canvas id="c_main" class="chart-canvas"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="chart_utils.js"></script>
+  <script>
+    const sDist = document.getElementById("s_dist");
+    const sProg = document.getElementById("s_prog");
+    const sUv = document.getElementById("s_uv");
+    const sVis = document.getElementById("s_vis");
+
+    function update() {
+      const d = parseFloat(sDist.value);
+      const prog = parseFloat(sProg.value);
+      const uv = parseFloat(sUv.value);
+      const vis = parseFloat(sVis.value);
+
+      document.getElementById("v_dist").textContent = d.toFixed(3);
+      document.getElementById("v_prog").textContent = prog.toFixed(3);
+      document.getElementById("v_uv").textContent = uv.toFixed(2);
+      document.getElementById("v_vis").textContent = vis.toFixed(0);
+
+      const rDistFn = (x) => 0.6 * Math.exp(-6.0 * x) + 15.0 * prog;
+      const rGaze = 0.25 * vis * Math.exp(-1.5 * uv * uv) - 0.2 * (1.0 - vis);
+      const rDist = rDistFn(d);
+      const rInt = d < 0.032 ? 150.0 : 0.0;
+
+      document.getElementById("o_dist").textContent = rDist.toFixed(3);
+      document.getElementById("o_gaze").textContent = rGaze.toFixed(3);
+      document.getElementById("o_int").textContent = rInt.toFixed(1);
+      document.getElementById("o_tot").textContent = (rDist + rGaze).toFixed(3);
+
+      drawRobotArmScene(document.getElementById("c_arm"), {
+        cubeX: 0.25,
+        cubeZ: 0.015,
+        tipX: 0.25 - d * 0.55,
+        tipZ: 0.015 + d * 0.83,
+        gripNorm: 0.3,
+        showBox: false,
+        threshRadius: 0.032,
+        success: d < 0.032,
+        label: d < 0.032 ? "로봇 팔 시각화: 목표 포착 완료! (dist < 0.032m)" : "로봇 팔 시각화: 슬라이더(dist_3d)에 따라 접근 중",
+      });
+
+      drawCurveChart(document.getElementById("c_main"), {
+        xMin: 0.0,
+        xMax: 0.35,
+        yMin: -0.5,
+        yMax: 1.3,
+        title: "그리퍼-큐브 거리(dist_3d)에 따른 스텝 보상 (종료 보너스 제외)",
+        xLabel: "dist_3d (m)",
+        currentX: d,
+        vLine: { x: 0.032, color: "#22c55e", label: "성공 기준 0.032m" },
+        series: [
+          { color: "#38bdf8", fn: (x) => rDistFn(x) + rGaze },
+          { color: "#f59e0b", fn: (x) => rDistFn(x) },
+        ],
+      });
+    }
+
+    [sDist, sProg, sUv, sVis].forEach((el) => el.addEventListener("input", update));
+    window.addEventListener("resize", update);
+    update();
+  </script>
+</body>
+</html>

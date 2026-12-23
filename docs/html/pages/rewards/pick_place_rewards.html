@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pick-and-Place 5단계 보상함수 수식 &amp; 그래프 — SO-101 RL</title>
+  <link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+  <div class="container">
+    <nav class="topbar">
+      <a href="../reward_v2.html">← 5단계 보상함수 v2로 돌아가기</a>
+      <div class="nav-links">
+        <a href="../../index.html">가이드 홈</a>
+        <a href="../ppo_mlp.html">PPO &amp; MLP</a>
+        <a href="../obs_stereo.html">32차원 관측</a>
+        <a href="../sim_to_real.html">실물 전이</a>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <div class="badge">Reward Formulas &amp; Interactive Graphs · Task 2 (Stage 1 ~ 5)</div>
+      <h1>Pick-and-Place 보상함수 수식 &amp; 실시간 그래프</h1>
+      <p class="subtitle">
+        Stage 1~5의 수학 수식·실제 코드·의미와 슬라이더 기반 로봇 팔·보상 그래프를 한 페이지에 모았습니다.
+        스크롤을 내리면 상단 표시줄에 현재 보고 있는 단계가 자동으로 강조됩니다.
+      </p>
+    </header>
+
+    <div class="sticky-stage-bar" id="stageBar">
+      <span class="label">현재 단계:</span>
+      <a class="st-pill active" href="#sec-stage1" data-sec="sec-stage1">Stage 1 접근·파지</a>
+      <a class="st-pill" href="#sec-stage2" data-sec="sec-stage2">Stage 2 들기</a>
+      <a class="st-pill" href="#sec-stage3" data-sec="sec-stage3">Stage 3 이송</a>
+      <a class="st-pill" href="#sec-stage4" data-sec="sec-stage4">Stage 4 투하</a>
+      <a class="st-pill" href="#sec-stage5" data-sec="sec-stage5">Stage 5 성공</a>
+    </div>
+
+    <!-- STAGE 1 -->
+    <section id="sec-stage1">
+      <h2>Stage 1: 접근 및 파지 준비 (Pre-Grasp)</h2>
+      <div class="term-cards">
+        <div class="term-card">
+          <div class="tc-head"><span class="tc-title">1) 큐브 접근 보상 (R<sub>approach</sub>)</span><span class="plus">[접근 + / 후퇴 −]</span></div>
+          <div class="tc-math"><i>R</i><sub>approach</sub> = 0.04 · <i>e</i><sup>−5<i>d</i></sup> + 0.14 · <i>e</i><sup>−25<i>d</i></sup> + 20.0 · clip(<i>d</i><sub>prev</sub> − <i>d</i>, −0.08, 0.08)</div>
+          <div class="tc-code">r_approach = 0.04 * exp(-5.0 * dist_pinch_cube) + 0.14 * exp(-25.0 * dist_pinch_cube) + 20.0 * d_app_prog</div>
+          <div class="tc-desc">로봇 팔이 큐브에 <strong>가까워질수록</strong> 지수 보상이 커지며(3cm 부근은 <code>e<sup>−25d</sup></code>로 강하게 유도), 다가간 거리 변화량만큼 <code>20.0</code>배 보상을 줍니다.</div>
+        </div>
+        <div class="term-card">
+          <div class="tc-head"><span class="tc-title">2-A) 원거리 그리퍼 준비 보상 (0.03 m &lt; d ≤ 0.12 m)</span><span class="plus">[준비 +]</span></div>
+          <div class="tc-math"><i>R</i><sub>grip</sub> = 0.04 · <i>e</i><sup>−8(<i>g</i> − 0.50)<sup>2</sup></sup></div>
+          <div class="tc-code">r_grip = 0.04 * float(np.exp(-8.0 * (grip_norm - 0.50) ** 2)) if dist_pinch_cube &lt;= 0.120 else 0.0</div>
+          <div class="tc-desc">3~12cm 거리에서는 집게를 너무 닫지도, 끝까지 벌리지도 않고 <strong>절반(0.50) 정도 열고</strong> 다가가게 합니다.</div>
+        </div>
+        <div class="term-card">
+          <div class="tc-head"><span class="tc-title">2-B) 근거리 그리퍼 닫기 보상 (d ≤ 0.03 m)</span><span class="plus">[닫기 +]</span></div>
+          <div class="tc-math"><i>R</i><sub>grip</sub> = 0.04 + 0.10 · (1 − <i>g</i>) + { +0.03 (<i>a</i><sub>5</sub> &lt; 0) , −0.04 (<i>a</i><sub>5</sub> ≥ 0) }</div>
+          <div class="tc-code">r_grip = 0.04 + 0.10 * (1.0 - grip_norm) + (0.03 if a5 &lt; 0.0 else -0.04)</div>
+          <div class="tc-desc">3cm 안으로 들어가면 집게를 <strong>닫을수록(<i>g</i> → 0, <i>a</i><sub>5</sub> &lt; 0)</strong> 즉시 추가 보상을 주어 큐브를 물게 합니다.</div>
+        </div>
+        <div class="term-card">
+          <div class="tc-head"><span class="tc-title">3) 시야 보너스 &amp; 시간 오프셋 (R<sub>stage1</sub>)</span><span class="minus">[지체 −]</span></div>
+          <div class="tc-math"><i>R</i><sub>stage1</sub> = <i>R</i><sub>approach</sub> + <i>R</i><sub>grip</sub> + 0.01 · <i>v</i><sub>both</sub> − 0.08</div>
+          <div class="tc-code">r_stage = r_approach + r_grip + 0.01 * cube_vis_both - 0.08</div>
+          <div class="tc-desc">양안 시야 유지에 <code>+0.01</code>을 주고 상수 <code>−0.08</code>을 빼서 Stage 1에 오래 머물지 않고 빨리 파지하도록 유도합니다.</div>
+        </div>
+      </div>
+
+      <div class="sim-panel">
+        <div class="sim-grid">
+          <div class="controls">
+            <div class="slider-row">
+              <label>집게-큐브 거리 dist (m) <span class="val" id="s1_vd">0.050</span></label>
+              <input type="range" id="s1_d" min="0.005" max="0.25" step="0.005" value="0.050" />
+            </div>
+            <div class="slider-row">
+              <label>그리퍼 개방도 grip_norm <span class="val" id="s1_vg">0.50</span></label>
+              <input type="range" id="s1_g" min="0.00" max="1.00" step="0.02" value="0.50" />
+            </div>
+            <div class="slider-row">
+              <label>그리퍼 행동 a5 (음수=닫기) <span class="val" id="s1_va5">-0.50</span></label>
+              <input type="range" id="s1_a5" min="-1.0" max="1.0" step="0.05" value="-0.50" />
+            </div>
+            <div class="slider-row">
+              <label>접근 진척 d_app_prog (m) <span class="val" id="s1_vp">0.004</span></label>
+              <input type="range" id="s1_p" min="-0.02" max="0.02" step="0.001" value="0.004" />
+            </div>
+          </div>
+          <div>
+            <div class="readout-grid">
+              <div class="readout"><div class="k">r_approach</div><div class="v" id="s1_oapp">0.00</div></div>
+              <div class="readout"><div class="k">r_grip</div><div class="v" id="s1_ogrip">0.00</div></div>
+              <div class="readout"><div class="k">Stage 1 총합</div><div class="v" id="s1_otot" style="color:#38bdf8;">0.00</div></div>
+            </div>
+            <canvas id="c1_arm" class="chart-canvas" style="height:210px; margin-bottom:10px;"></canvas>
+            <canvas id="c1_dist" class="chart-canvas" style="height:220px;"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE 2 -->
+    <section id="sec-stage2">
+      <h2>Stage 2: 파지 유지 및 들어올리기 (Grasp &amp; Lift)</h2>
+      <div class="term-cards">
+        <div class="term-card">
+          <div class="tc-head"><span class="tc-title">1) 파지 유지 보상 (R<sub>hold</sub>)</span><span class="plus">[유지 + / 놓기 −]</span></div>
+          <div class="tc-math"><i>R</i><sub>hold</sub> = 0.10 − 0.03 · max(0, −<i>a</i><sub>5</sub> − 0.7) <span class="cond">(<i>a</i><sub>5</sub> ≤ 0)</span> &nbsp;|&nbsp; −0.15 − 0.35 · <i>a</i><sub>5</sub> <span class="cond">(<i>a</i><sub>5</sub> &gt; 0)</span></div>
+          <div class="tc-code">r_hold = (0.10 - 0.03 * max(0.0, -a5 - 0.7)) if a5 &lt;= 0.0 else (-0.15 - 0.35 * a5)</div>
+          <div class="tc-desc">큐브를 문 상태에서는 계속 <strong>닫는 힘(<i>a</i><sub>5</sub> ≤ 0)을 유지</strong>해야 <code>+0.10</code>을 받고, 중간에 집게를 열려고 하면(<i>a</i><sub>5</sub> &gt; 0) 즉시 감점됩니다.</div>
+        </div>
+        <div class="term-card">
+          <div class="tc-head"><span class="tc-title">2) 들어올리기 보상 (R<sub>stage2</sub>, lift_z &lt; 0.045 m)</span><span class="plus">[상승 +]</span></div>
+          <div class="tc-math"><i>R</i><sub>stage2</sub> = 0.30 + 35.0 · Δ<i>z</i><sub>lift</sub> + 0.30 · clip((<i>z</i><sub>lift</sub> − 0.015) / 0.030, 0, 1) + <i>R</i><sub>hold</sub></div>
+          <div class="tc-code">r_stage = 0.30 + 35.0 * d_lift_prog + 0.30 * float(np.clip((lift_z - 0.015) / 0.030, 0.0, 1.0)) + r_hold</div>
+          <div class="tc-desc">기본 점수 <code>0.30</code>으로 Stage 1보다 높게 두고, 큐브를 <strong>위로 들어 올릴수록(Δ<i>z</i> &gt; 0, 높이 4.5cm 도달)</strong> 큰 점수를 줍니다.</div>
+        </div>
+      </div>
+
+      <div class="sim-panel">
+        <div class="sim-grid">
+          <div class="controls">
+            <div class="slider-row">
+              <label>유효 높이 lift_z (m) <span class="val" id="s2_vz">0.030</span></label>
+              <input type="range" id="s2_z" min="0.015" max="0.075" step="0.002" value="0.030" />
+            </div>
+            <div class="slider-row">
+              <label>그리퍼 행동 a5 (≤0=유지) <span class="val" id="s2_va5">-0.40</span></label>
+              <input type="range" id="s2_a5" min="-1.0" max="1.0" step="0.05" value="-0.40" />
+            </div>
+            <div class="slider-row">
+              <label>상승 진척 d_lift_prog (m) <span class="val" id="s2_vp">0.003</span></label>
+              <input type="range" id="s2_p" min="-0.01" max="0.02" step="0.001" value="0.003" />
+            </div>
+          </div>
+          <div>
+            <div class="readout-grid">
+              <div class="readout"><div class="k">r_hold</div><div class="v" id="s2_ohold">0.00</div></div>
+              <div class="readout"><div class="k">Stage 2 보상</div><div class="v" id="s2_otot" style="color:#38bdf8;">0.00</div></div>
+            </div>
+            <canvas id="c2_arm" class="chart-canvas" style="height:210px; margin-bottom:10px;"></canvas>
+            <canvas id="c2_z" class="chart-canvas" style="height:220px;"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE 3 -->
+    <section id="sec-stage3">
+      <h2>Stage 3: 상자 상공 3D 이송 (Transport)</h2>
+      <div class="term-cards">
+        <div class="term-card">
+          <div class="tc-head"><span class="tc-title">상자 목표(z=0.09m) 이송 보상 (R<sub>stage3</sub>)</span><span class="plus">[접근 +]</span></div>
+          <div class="tc-math"><i>R</i><sub>stage3</sub> = 0.65 + 40.0 · (<i>d</i><sub>box,prev</sub> − <i>d</i><sub>box</sub>) + 0.30 · <i>e</i><sup>−4<i>d</i><sub>box</sub></sup> + 0.25 · <i>e</i><sup>−15<i>d</i><sub>box</sub></sup> + 0.02 · <i>v</i><sub>box</sub> + <i>R</i><sub>hold</sub></div>
+          <div class="tc-code">r_stage = 0.65 + 40.0 * d_box_prog + 0.30 * exp(-4.0 * dist_cube_box_goal) + 0.25 * exp(-15.0 * dist_cube_box_goal) + 0.02 * box_vis_both + r_hold</div>
+          <div class="tc-desc">4.5cm 이상 들어 올린 뒤 상자 위 목표점(<code>z=0.09m</code>)에 <strong>가까워질수록</strong> 지수 보상과 속도 보상(<code>40.0</code>배)이 동시에 커지며 상자 위로 이송시킵니다.</div>
+        </div>
+      </div>
+
+      <div class="sim-panel">
+        <div class="sim-grid">
+          <div class="controls">
+            <div class="slider-row">
+              <label>상자 목표까지 거리 d_box (m) <span class="val" id="s3_vd">0.14</span></label>
+              <input type="range" id="s3_d" min="0.00" max="0.35" step="0.005" value="0.14" />
+            </div>
+            <div class="slider-row">
+              <label>이송 진척 d_box_prog (m) <span class="val" id="s3_vp">0.003</span></label>
+              <input type="range" id="s3_p" min="-0.01" max="0.02" step="0.001" value="0.003" />
+            </div>
+          </div>
+          <div>
+            <div class="readout-grid">
+              <div class="readout"><div class="k">Stage 3 보상</div><div class="v" id="s3_otot" style="color:#22c55e;">0.00</div></div>
+            </div>
+            <canvas id="c3_arm" class="chart-canvas" style="height:210px; margin-bottom:10px;"></canvas>
+            <canvas id="c3_d" class="chart-canvas" style="height:220px;"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE 4 -->
+    <section id="sec-stage4">
+      <h2>Stage 4: 투하 창 하강 및 집게 개방 (Release Window)</h2>
+      <div class="term-cards">
+        <div class="term-card">
+          <div class="tc-head"><span class="tc-title">1) 상자 내부 하강 보상 (R<sub>desc</sub>)</span><span class="plus">[하강 +]</span></div>
+          <div class="tc-math"><i>R</i><sub>desc</sub> = 1.00 + 0.15 · clip((0.11 − <i>z</i><sub>cube</sub>) / 0.091, 0, 1) + 25.0 · Δ<i>z</i><sub>min</sub></div>
+          <div class="tc-code">r_desc = 1.00 + 0.15 * descent_frac + 25.0 * d_desc_prog</div>
+          <div class="tc-desc">11cm 아래로 들어오면 바닥으로 <strong>내릴수록</strong> 점수가 오르며, <code>Δz<sub>min</sub></code> 일방향 래칫으로 이전 최저 높이보다 더 낮출 때만 1회 보너스를 줍니다.</div>
+        </div>
+        <div class="term-card">
+          <div class="tc-head"><span class="tc-title">2) 집게 개방(놓기) 보상 (R<sub>open</sub>)</span><span class="plus">[열기 +]</span></div>
+          <div class="tc-math"><i>R</i><sub>open</sub> = 25.0 · Δ<i>g</i><sub>max</sub> + 0.65 · clip(<i>g</i> / 0.35, 0, 1) + 0.55 · <i>a</i><sub>5</sub></div>
+          <div class="tc-code">r_open = 25.0 * d_open_prog + 0.65 * open_frac + 0.55 * a5</div>
+          <div class="tc-desc">Stage 2·3과 반대로 이제는 집게를 <strong>크게 열수록(<i>a</i><sub>5</sub> &gt; 0)</strong> 높은 점수를 주어 큐브를 상자 안에 내려놓게 합니다.</div>
+        </div>
+      </div>
+
+      <div class="sim-panel">
+        <div class="sim-grid">
+          <div class="controls">
+            <div class="slider-row">
+              <label>큐브 높이 cube_z (m) <span class="val" id="s4_vz">0.055</span></label>
+              <input type="range" id="s4_z" min="0.019" max="0.110" step="0.002" value="0.055" />
+            </div>
+            <div class="slider-row">
+              <label>그리퍼 개방도 grip_norm <span class="val" id="s4_vg">0.25</span></label>
+              <input type="range" id="s4_g" min="0.00" max="0.60" step="0.02" value="0.25" />
+            </div>
+            <div class="slider-row">
+              <label>그리퍼 열기 행동 a5 <span class="val" id="s4_va5">0.60</span></label>
+              <input type="range" id="s4_a5" min="-1.0" max="1.0" step="0.05" value="0.60" />
+            </div>
+          </div>
+          <div>
+            <div class="readout-grid">
+              <div class="readout"><div class="k">Stage 4 스텝 보상</div><div class="v" id="s4_otot" style="color:#f59e0b;">0.00</div></div>
+            </div>
+            <canvas id="c4_arm" class="chart-canvas" style="height:210px; margin-bottom:10px;"></canvas>
+            <canvas id="c4_z" class="chart-canvas" style="height:220px;"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE 5 -->
+    <section id="sec-stage5">
+      <h2>Stage 5: 성공 완료 보너스 (Hover-Proof Success)</h2>
+      <div class="term-cards">
+        <div class="term-card">
+          <div class="tc-head"><span class="tc-title">최종 성공 보너스 (R<sub>stage5</sub>)</span><span class="plus">[완료 +]</span></div>
+          <div class="tc-math"><i>R</i><sub>stage5</sub> = 300.0 + 2.60 · (<i>T</i><sub>max</sub> − <i>t</i>) &nbsp; (<i>is_in_box</i> ∧ ¬<i>is_grasped</i> ∧ <i>g</i> ≥ 0.22)</div>
+          <div class="tc-code">r_stage = self.SUCCESS_BASE + self.SUCCESS_PER_STEP * float(self.max_episode_steps - self._step_count)</div>
+          <div class="tc-desc">Stage 4에서 1스텝 버틸 때 최대 <code>2.35</code>점을 얻는 반면, 1스텝 빨리 끝내면 <code>2.60</code>점을 더 주므로 <strong>기다리지 않고 즉시 완료</strong>하도록 강제합니다.</div>
+        </div>
+      </div>
+
+      <div class="sim-panel">
+        <div class="sim-grid">
+          <div class="controls">
+            <div class="slider-row">
+              <label>완료 스텝 step_count <span class="val" id="s5_vt">120</span></label>
+              <input type="range" id="s5_t" min="20" max="250" step="5" value="120" />
+            </div>
+          </div>
+          <div>
+            <div class="readout-grid">
+              <div class="readout"><div class="k">Stage 5 완료 보상</div><div class="v" id="s5_otot" style="color:#4ade80;">0.00</div></div>
+              <div class="readout"><div class="k">1스텝 대기 시 손익</div><div class="v" id="s5_odiff" style="color:#f87171;">-0.25</div></div>
+            </div>
+            <canvas id="c5_t" class="chart-canvas" style="height:220px;"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="chart_utils.js"></script>
+  <script>
+    const pills = Array.from(document.querySelectorAll(".st-pill"));
+    const sections = pills.map((p) => document.getElementById(p.dataset.sec)).filter(Boolean);
+
+    function updateActiveStage() {
+      const offset = 130;
+      let currentId = sections[0]?.id;
+      for (const sec of sections) {
+        if (sec.getBoundingClientRect().top <= offset) currentId = sec.id;
+      }
+      for (const p of pills) p.classList.toggle("active", p.dataset.sec === currentId);
+    }
+    window.addEventListener("scroll", updateActiveStage, { passive: true });
+    updateActiveStage();
+
+    function calcS1Grip(d, g, a5) {
+      if (d > 0.03) return d <= 0.12 ? 0.04 * Math.exp(-8.0 * (g - 0.5) ** 2) : 0.0;
+      return 0.04 + 0.10 * (1.0 - g) + (a5 < 0.0 ? 0.03 : -0.04);
+    }
+    function updateS1() {
+      const d = parseFloat(document.getElementById("s1_d").value);
+      const g = parseFloat(document.getElementById("s1_g").value);
+      const a5 = parseFloat(document.getElementById("s1_a5").value);
+      const p = parseFloat(document.getElementById("s1_p").value);
+      document.getElementById("s1_vd").textContent = d.toFixed(3);
+      document.getElementById("s1_vg").textContent = g.toFixed(2);
+      document.getElementById("s1_va5").textContent = a5.toFixed(2);
+      document.getElementById("s1_vp").textContent = p.toFixed(3);
+
+      const appFn = (x) => 0.04 * Math.exp(-5 * x) + 0.14 * Math.exp(-25 * x) + 20.0 * p;
+      const rApp = appFn(d), rGrip = calcS1Grip(d, g, a5), rTot = rApp + rGrip + 0.01 - 0.08;
+      document.getElementById("s1_oapp").textContent = rApp.toFixed(3);
+      document.getElementById("s1_ogrip").textContent = rGrip.toFixed(3);
+      document.getElementById("s1_otot").textContent = rTot.toFixed(3);
+
+      drawRobotArmScene(document.getElementById("c1_arm"), {
+        cubeX: 0.24, cubeZ: 0.015, tipX: 0.24 - d * 0.35, tipZ: 0.015 + d * 0.93,
+        gripNorm: g, showBox: true, threshRadius: 0.03, success: d <= 0.03 && g < 0.25,
+        label: d <= 0.03 ? "3cm 이내 진입! 집게 닫기 구간" : "3cm 밖 접근 중 (집게 0.50 준비)",
+      });
+      drawCurveChart(document.getElementById("c1_dist"), {
+        xMin: 0.0, xMax: 0.25, yMin: -0.3, yMax: 0.7,
+        title: "거리(dist)에 따른 Stage 1 보상", xLabel: "dist_pinch_cube (m)", currentX: d,
+        vLine: { x: 0.03, color: "#22c55e", label: "3cm 전환선" },
+        series: [{ color: "#38bdf8", fn: (x) => appFn(x) + calcS1Grip(x, g, a5) + 0.01 - 0.08 }],
+      });
+    }
+
+    function calcHold(a5) {
+      return a5 <= 0 ? 0.10 - 0.03 * Math.max(0, -a5 - 0.7) : -0.15 - 0.35 * a5;
+    }
+    function updateS2() {
+      const z = parseFloat(document.getElementById("s2_z").value);
+      const a5 = parseFloat(document.getElementById("s2_a5").value);
+      const p = parseFloat(document.getElementById("s2_p").value);
+      document.getElementById("s2_vz").textContent = z.toFixed(3);
+      document.getElementById("s2_va5").textContent = a5.toFixed(2);
+      document.getElementById("s2_vp").textContent = p.toFixed(3);
+
+      const hold = calcHold(a5);
+      const fn = (zx) => 0.30 + 35.0 * p + 0.30 * Math.max(0, Math.min(1, (zx - 0.015) / 0.03)) + hold;
+      document.getElementById("s2_ohold").textContent = hold.toFixed(3);
+      document.getElementById("s2_otot").textContent = fn(z).toFixed(3);
+
+      drawRobotArmScene(document.getElementById("c2_arm"), {
+        cubeX: 0.24, cubeZ: z, tipX: 0.24, tipZ: z, gripNorm: 0.12, showBox: true,
+        zGuide: 0.045, zGuideLabel: "Stage 3 기준선 (0.045m)", success: z >= 0.045,
+        label: z >= 0.045 ? "0.045m 이상 도달 → Stage 3 이송 전환" : "큐브를 들어올리는 중",
+      });
+      drawCurveChart(document.getElementById("c2_z"), {
+        xMin: 0.015, xMax: 0.075, yMin: 0.0, yMax: 1.4,
+        title: "높이(lift_z)에 따른 Stage 2 보상", xLabel: "lift_z (m)", currentX: z,
+        vLine: { x: 0.045, color: "#22c55e", label: "Stage 3 전환 0.045m" },
+        series: [{ color: "#38bdf8", fn }],
+      });
+    }
+
+    function updateS3() {
+      const d = parseFloat(document.getElementById("s3_d").value);
+      const p = parseFloat(document.getElementById("s3_p").value);
+      document.getElementById("s3_vd").textContent = d.toFixed(2);
+      document.getElementById("s3_vp").textContent = p.toFixed(3);
+      const fn = (dx) => 0.65 + 40.0 * p + 0.30 * Math.exp(-4 * dx) + 0.25 * Math.exp(-15 * dx) + 0.02 + 0.10;
+      document.getElementById("s3_otot").textContent = fn(d).toFixed(3);
+
+      const curX = 0.09 + d * 0.55;
+      drawRobotArmScene(document.getElementById("c3_arm"), {
+        cubeX: curX, cubeZ: 0.09, tipX: curX, tipZ: 0.09, gripNorm: 0.12, showBox: true,
+        zGuide: 0.09, zGuideLabel: "목표 높이 (0.09m)", success: d < 0.03,
+        label: "상자 위 목표점(z=0.09m)으로 이송 중",
+      });
+      drawCurveChart(document.getElementById("c3_d"), {
+        xMin: 0.0, xMax: 0.35, yMin: 0.2, yMax: 2.0,
+        title: "상자 목표 거리(d_box)에 따른 Stage 3 보상", xLabel: "dist_cube_box_goal (m)", currentX: d,
+        series: [{ color: "#22c55e", fn }],
+      });
+    }
+
+    function updateS4() {
+      const cz = parseFloat(document.getElementById("s4_z").value);
+      const g = parseFloat(document.getElementById("s4_g").value);
+      const a5 = parseFloat(document.getElementById("s4_a5").value);
+      document.getElementById("s4_vz").textContent = cz.toFixed(3);
+      document.getElementById("s4_vg").textContent = g.toFixed(2);
+      document.getElementById("s4_va5").textContent = a5.toFixed(2);
+
+      const fn = (z) => 1.0 + 0.15 * Math.max(0, Math.min(1, (0.11 - z) / 0.091)) + 0.65 * Math.max(0, Math.min(1, g / 0.35)) + 0.55 * a5;
+      document.getElementById("s4_otot").textContent = fn(cz).toFixed(3);
+
+      const done = cz <= 0.042 && g >= 0.22;
+      drawRobotArmScene(document.getElementById("c4_arm"), {
+        cubeX: 0.09, cubeZ: cz, tipX: 0.09, tipZ: done ? cz + 0.035 : cz, gripNorm: g, showBox: true,
+        zGuide: 0.11, zGuideLabel: "RELEASE_Z (0.11m)", success: done,
+        label: done ? "투하 완료 조건 달성! (Stage 5 진입)" : "상자 안으로 하강하며 집게 열기",
+      });
+      drawCurveChart(document.getElementById("c4_z"), {
+        xMin: 0.019, xMax: 0.110, yMin: 0.4, yMax: 2.5,
+        title: "큐브 높이(cube_z) 하강에 따른 Stage 4 보상", xLabel: "cube_z (m)", currentX: cz,
+        vLine: { x: 0.042, color: "#22c55e", label: "상자 내부 0.042m" },
+        series: [{ color: "#f59e0b", fn }],
+      });
+    }
+
+    function updateS5() {
+      const t = parseFloat(document.getElementById("s5_t").value);
+      document.getElementById("s5_vt").textContent = t.toFixed(0);
+      const fn = (st) => 300.0 + 2.6 * (250 - st);
+      document.getElementById("s5_otot").textContent = fn(t).toFixed(1);
+      document.getElementById("s5_odiff").textContent = (2.35 - 2.6).toFixed(2);
+      drawCurveChart(document.getElementById("c5_t"), {
+        xMin: 20, xMax: 250, yMin: 280, yMax: 920,
+        title: "완료 스텝(step_count)에 따른 Stage 5 성공 보상", xLabel: "step_count (적을수록 빠른 성공)", currentX: t,
+        series: [{ color: "#4ade80", fn }],
+      });
+    }
+
+    function updateAll() { updateS1(); updateS2(); updateS3(); updateS4(); updateS5(); }
+    ["s1_d", "s1_g", "s1_a5", "s1_p"].forEach((id) => document.getElementById(id).addEventListener("input", updateS1));
+    ["s2_z", "s2_a5", "s2_p"].forEach((id) => document.getElementById(id).addEventListener("input", updateS2));
+    ["s3_d", "s3_p"].forEach((id) => document.getElementById(id).addEventListener("input", updateS3));
+    ["s4_z", "s4_g", "s4_a5"].forEach((id) => document.getElementById(id).addEventListener("input", updateS4));
+    document.getElementById("s5_t").addEventListener("input", updateS5);
+    window.addEventListener("resize", updateAll);
+    updateAll();
+  </script>
+</body>
+</html>

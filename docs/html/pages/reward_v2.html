@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>5단계 보상함수 v2 — SO-101 RL 가이드</title>
+  <link rel="stylesheet" href="../style.css" />
+</head>
+<body>
+  <div class="container">
+    <nav class="topbar">
+      <a href="../index.html">← 메인으로 돌아가기</a>
+      <div class="nav-links">
+        <a href="ppo_mlp.html">PPO &amp; MLP 구조</a>
+        <a href="obs_stereo.html">32차원 관측 &amp; 스테레오</a>
+        <a href="reward_v2.html">5단계 보상함수 v2</a>
+        <a href="sim_to_real.html">실물 전이 &amp; 안전장치</a>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <div class="badge">Deep Dive 03 · Reward Design v2</div>
+      <h1>5단계 보상함수(Reward v2)와 성공률 40% → 90% 개선 원리</h1>
+      <p class="subtitle">
+        Pick-and-Place처럼 단계가 긴 작업에서 AI가 꼼수(Reward Hacking)를 부리지 않고 끝까지 완주하게 만든 보상 설계를 설명합니다.
+      </p>
+    </header>
+
+    <h2>1. 5단계 작업 흐름 (Phase-Gated Stages)</h2>
+    <p>
+      <code>SO101PickPlaceEnv._compute_reward()</code>는 현재 상태가 어느 단계에 해당하는지 판정해 단계별로 보상을 줍니다.
+      중요한 규칙은 <strong>상위 단계의 기본 점수가 하위 단계의 최대 점수보다 항상 높다</strong>는 점입니다.
+      (각 단계 블록이나 표를 클릭하면 <a class="inline-link" href="rewards/pick_place_rewards.html">통합 수식·인터랙티브 그래프 페이지</a>의 해당 단계로 바로 이동합니다.)
+    </p>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 880 185" xmlns="http://www.w3.org/2000/svg">
+        <a href="rewards/pick_place_rewards.html#sec-stage1">
+          <rect x="20" y="122" width="150" height="44" rx="8" fill="#1e3a5f" stroke="#38bdf8" />
+          <text x="95" y="142" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="700">Stage 1: 접근·파지 ↗</text>
+          <text x="95" y="158" text-anchor="middle" fill="#e2e8f0" font-size="11">≤ 0.28 / step</text>
+        </a>
+
+        <a href="rewards/pick_place_rewards.html#sec-stage2">
+          <rect x="190" y="98" width="150" height="68" rx="8" fill="#1e3a5f" stroke="#38bdf8" />
+          <text x="265" y="126" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="700">Stage 2: 들기 ↗</text>
+          <text x="265" y="144" text-anchor="middle" fill="#e2e8f0" font-size="11">0.40 ~ 0.70 / step</text>
+        </a>
+
+        <a href="rewards/pick_place_rewards.html#sec-stage3">
+          <rect x="360" y="72" width="150" height="94" rx="8" fill="#1b3b2b" stroke="#22c55e" />
+          <text x="435" y="112" text-anchor="middle" fill="#22c55e" font-size="12" font-weight="700">Stage 3: 이송 ↗</text>
+          <text x="435" y="130" text-anchor="middle" fill="#e2e8f0" font-size="11">0.75 ~ 1.32 / step</text>
+          <text x="435" y="148" text-anchor="middle" fill="#86efac" font-size="10">목표 z = 0.09m</text>
+        </a>
+
+        <a href="rewards/pick_place_rewards.html#sec-stage4">
+          <rect x="530" y="46" width="150" height="120" rx="8" fill="#3b2f1b" stroke="#f59e0b" />
+          <text x="605" y="94" text-anchor="middle" fill="#f59e0b" font-size="12" font-weight="700">Stage 4: 투하 창 ↗</text>
+          <text x="605" y="112" text-anchor="middle" fill="#e2e8f0" font-size="11">1.35 ~ 2.35 / step</text>
+          <text x="605" y="130" text-anchor="middle" fill="#fcd34d" font-size="10">z ≤ 0.11m 게이트</text>
+        </a>
+
+        <a href="rewards/pick_place_rewards.html#sec-stage5">
+          <rect x="700" y="16" width="160" height="150" rx="8" fill="#14532d" stroke="#4ade80" stroke-width="2" />
+          <text x="780" y="76" text-anchor="middle" fill="#4ade80" font-size="13" font-weight="700">Stage 5: 성공 ↗</text>
+          <text x="780" y="98" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="700">300 + 2.60 × rem</text>
+          <text x="780" y="118" text-anchor="middle" fill="#bbf7d0" font-size="10.5">빠를수록 더 큰 보상</text>
+        </a>
+      </svg>
+      <div class="diagram-caption">그림 1. 역행을 막고 빠른 완료를 유도하는 단조 증가 보상 계단</div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 18%;">단계 (수식 이동)</th>
+          <th style="width: 28%;">진입 조건</th>
+          <th style="width: 20%;">스텝 보상 범위</th>
+          <th>유도하는 행동</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><a class="inline-link" href="rewards/pick_place_rewards.html#sec-stage1"><strong>Stage 1 →</strong></a><br />Pre-Grasp</td>
+          <td>아직 양측 집게로 큐브를 잡지 못한 상태</td>
+          <td><code>≤ 0.28 / step</code><br />(접근 진척 항 제외)</td>
+          <td>큐브에 3cm 이내로 접근하고 그리퍼를 닫도록 유도</td>
+        </tr>
+        <tr>
+          <td><a class="inline-link" href="rewards/pick_place_rewards.html#sec-stage2"><strong>Stage 2 →</strong></a><br />Grasp &amp; Lift</td>
+          <td>양측 집게 동시 접촉(<code>is_grasped</code>) &amp; <code>lift_z &lt; 0.045m</code></td>
+          <td><code>0.40 ~ 0.70 / step</code></td>
+          <td>큐브를 놓지 않고 바닥에서 4.5cm 이상 들어 올리도록 유도</td>
+        </tr>
+        <tr>
+          <td><a class="inline-link" href="rewards/pick_place_rewards.html#sec-stage3"><strong>Stage 3 →</strong></a><br />Transport</td>
+          <td><code>is_grasped</code> &amp; <code>lift_z ≥ 0.045m</code> (아직 투하 창 밖)</td>
+          <td><code>0.75 ~ 1.32 / step</code></td>
+          <td>상자 위 목표 높이(<code>z = 0.09m</code>)까지 3D로 이송</td>
+        </tr>
+        <tr>
+          <td><a class="inline-link" href="rewards/pick_place_rewards.html#sec-stage4"><strong>Stage 4 →</strong></a><br />Release Window</td>
+          <td>상자 XY 범위 내 &amp; <code>cube_z ≤ 0.11m</code> (<code>RELEASE_Z</code>)</td>
+          <td><code>1.35 ~ 2.35 / step</code></td>
+          <td>그리퍼를 열어 큐브를 상자 안에 내려놓도록 유도</td>
+        </tr>
+        <tr>
+          <td><a class="inline-link" href="rewards/pick_place_rewards.html#sec-stage5"><strong>Stage 5 →</strong></a><br />SUCCESS</td>
+          <td>큐브가 상자 안에 있고(<code>is_in_box</code>) 집게가 떨어진 상태</td>
+          <td><code>300.0 + 2.60 × 남은스텝</code><br />(즉시 종료)</td>
+          <td>상공에서 점수를 챙기며 버티지 말고 즉시 완료하도록 유도</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>여기에 최초 마일스톤 보너스(파지 <code>+10</code>, 리프트 <code>+20</code>, 저고도 상자 진입 <code>+25</code>), 낙하 페널티(<code>-10.0</code>), 움직임 부드러움/충돌 억제 페널티가 합산됩니다.</p>
+
+    <h2>2. v1의 실패 원인이었던 `S4_hover_high` 문제와 해결책</h2>
+    <div class="callout">
+      <strong>v1 베이스라인의 문제 (성공률 40%):</strong><br />
+      v1 모델은 바닥에서 큐브 집기는 20/20 성공했지만, 상자 위 <code>z &gt; 0.08m</code> 높은 공중에서 내려오지 않고 가만히 버티는
+      <code>S4_hover_high</code> 현상이 전체 실패의 절반(6/12건)을 차지했습니다.
+    </div>
+
+    <p>이를 해결하기 위해 Reward v2에서 3가지 수학적 장치를 도입했습니다.</p>
+    <ol>
+      <li><strong><code>RELEASE_Z = 0.11m</code> z-게이트 도입</strong>: 상자 위 11cm보다 높을 때는 <code>Stage 4</code>로 넘어가지 못하게 막아, <code>Stage 3</code>의 하강 유인력(<code>TRANSPORT_GOAL_Z = 0.09m</code>)이 계속 작동하도록 수정했습니다.</li>
+      <li><strong>Hover-Proof 성공 보상 설계</strong>: <code>Stage 4</code>에서 1스텝 버틸 때 얻는 최대 보상(<code>2.35</code>)보다 1스텝 빨리 끝냈을 때 얻는 추가 보상(<code>2.60</code>)을 더 크게 만들어, 버틸수록 무조건 손해가 나도록 설계했습니다.</li>
+      <li><strong>일방향 하강 래칫(<code>_min_release_z</code>) &amp; 드롭 페널티</strong>: 경계를 위아래로 왔다 갔다 하며 보상을 반복 수령하는 꼼수를 막고, 이송 중 상자 밖에 떨어뜨리면 <code>-10.0</code> 페널티를 부과합니다.</li>
+    </ol>
+
+    <h2>3. 개선 전/후 정량 평가 결과 (`curriculum_grasp_prob = 0.0`, 바닥 시작)</h2>
+    <div class="diagram-box">
+      <svg viewBox="0 0 860 175" xmlns="http://www.w3.org/2000/svg">
+        <text x="20" y="34" fill="#e2e8f0" font-size="12.5" font-weight="600">EvalCallback 최고</text>
+        <rect x="190" y="18" width="400" height="14" rx="4" fill="#475569" />
+        <text x="600" y="30" fill="#94a3b8" font-size="11">v1: 80%</text>
+        <rect x="190" y="35" width="500" height="14" rx="4" fill="#22c55e" />
+        <text x="700" y="47" fill="#4ade80" font-size="11" font-weight="700">v2: 100% (20/20)</text>
+
+        <text x="20" y="88" fill="#e2e8f0" font-size="12.5" font-weight="600">독립 평가 (20 eps)</text>
+        <rect x="190" y="72" width="200" height="14" rx="4" fill="#475569" />
+        <text x="400" y="84" fill="#94a3b8" font-size="11">v1: 40% (8/20)</text>
+        <rect x="190" y="89" width="450" height="14" rx="4" fill="#22c55e" />
+        <text x="650" y="101" fill="#4ade80" font-size="11" font-weight="700">v2: 90% (18/20)</text>
+
+        <text x="20" y="142" fill="#e2e8f0" font-size="12.5" font-weight="600">공식 평가 (10 eps)</text>
+        <rect x="190" y="126" width="250" height="14" rx="4" fill="#475569" />
+        <text x="450" y="138" fill="#94a3b8" font-size="11">v1: 50% (5/10)</text>
+        <rect x="190" y="143" width="450" height="14" rx="4" fill="#22c55e" />
+        <text x="650" y="155" fill="#4ade80" font-size="11" font-weight="700">v2: 90% (9/10)</text>
+      </svg>
+      <div class="diagram-caption">그림 2. Reward v1 vs v2 성공률 비교</div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>평가 지표</th>
+          <th>v1 베이스라인</th>
+          <th>v2 개선 후 (<code>PPO_22</code>)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>EvalCallback</code> 최고 성공률</td>
+          <td><code>80.0%</code> (n=10)</td>
+          <td><strong><code>100.0%</code> (20/20)</strong> (n=20, 520k·760k·820k)</td>
+        </tr>
+        <tr>
+          <td>독립 평가 (<code>seed=0..19</code>, 20 에피소드)</td>
+          <td><code>8/20 (40.0%)</code></td>
+          <td><strong><code>18/20 (90.0%)</code></strong> (<code>S4_hover_high</code> 6건 → 0건)</td>
+        </tr>
+        <tr>
+          <td>공식 평가 <code>07_eval_pick_place.py</code> (<code>seed=123</code>, 10 에피소드)</td>
+          <td><code>5/10 (50.0%)</code></td>
+          <td><strong><code>9/10 (90.0%)</code></strong></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</body>
+</html>

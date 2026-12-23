@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>실물 로봇 전이 &amp; 안전장치 — SO-101 RL 가이드</title>
+  <link rel="stylesheet" href="../style.css" />
+</head>
+<body>
+  <div class="container">
+    <nav class="topbar">
+      <a href="../index.html">← 메인으로 돌아가기</a>
+      <div class="nav-links">
+        <a href="ppo_mlp.html">PPO &amp; MLP 구조</a>
+        <a href="obs_stereo.html">32차원 관측 &amp; 스테레오</a>
+        <a href="reward_v2.html">5단계 보상함수 v2</a>
+        <a href="sim_to_real.html">실물 전이 &amp; 안전장치</a>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <div class="badge">Deep Dive 04 · Sim-to-Real &amp; Safety</div>
+      <h1>실물 로봇 전이 아키텍처와 트러블슈팅</h1>
+      <p class="subtitle">
+        MuJoCo에서 학습한 PPO 모델을 실물 SO-101 팔로워 암에 올리는 구조, 모터 보호 안전장치, 그리고 실물 구동 중 발견한 원인들을 정리합니다.
+      </p>
+    </header>
+
+    <h2>1. 실물 연결 구성 요소 및 제어·안전 루프</h2>
+    <p>
+      <code>Robot_Arm_Project</code>에서 검증된 서보 드라이버와 카메라 인터페이스를 가져와
+      <code>scripts/08_deploy_pick_place_real.py</code>에서 PPO 모델과 연결했습니다.
+    </p>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 900 170" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arr-s" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#38bdf8" />
+          </marker>
+          <marker id="arr-r" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#ef4444" />
+          </marker>
+        </defs>
+        <rect x="16" y="20" width="150" height="64" rx="10" fill="#162032" stroke="#38bdf8" />
+        <text x="91" y="46" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="700">1. 서보 상태 읽기</text>
+        <text x="91" y="65" text-anchor="middle" fill="#e2e8f0" font-size="11">위치·부하·전류·온도</text>
+
+        <line x1="166" y1="52" x2="202" y2="52" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-s)" />
+
+        <rect x="206" y="20" width="160" height="64" rx="10" fill="#2b171b" stroke="#ef4444" />
+        <text x="286" y="46" text-anchor="middle" fill="#f87171" font-size="12" font-weight="700">2. SafetyMonitor</text>
+        <text x="286" y="65" text-anchor="middle" fill="#e2e8f0" font-size="11">과부하·스톨·과열 감시</text>
+
+        <line x1="286" y1="84" x2="286" y2="114" stroke="#ef4444" stroke-width="2" marker-end="url(#arr-r)" />
+        <rect x="196" y="118" width="180" height="36" rx="8" fill="#450a0a" stroke="#ef4444" />
+        <text x="286" y="140" text-anchor="middle" fill="#fca5a5" font-size="11.5" font-weight="700">이상 시 즉시 토크 OFF</text>
+
+        <line x1="366" y1="52" x2="402" y2="52" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-s)" />
+
+        <rect x="406" y="20" width="155" height="64" rx="10" fill="#162032" stroke="#38bdf8" />
+        <text x="483" y="46" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="700">3. PinchFK + 비전</text>
+        <text x="483" y="65" text-anchor="middle" fill="#e2e8f0" font-size="11">32-dim 관측 생성</text>
+
+        <line x1="561" y1="52" x2="597" y2="52" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-s)" />
+
+        <rect x="601" y="20" width="130" height="64" rx="10" fill="#162032" stroke="#22c55e" />
+        <text x="666" y="46" text-anchor="middle" fill="#22c55e" font-size="12" font-weight="700">4. PPO 추론</text>
+        <text x="666" y="65" text-anchor="middle" fill="#e2e8f0" font-size="11">delta_q 출력</text>
+
+        <line x1="731" y1="52" x2="767" y2="52" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-s)" />
+
+        <rect x="771" y="20" width="115" height="64" rx="10" fill="#162032" stroke="#f59e0b" />
+        <text x="828" y="46" text-anchor="middle" fill="#f59e0b" font-size="12" font-weight="700">5. 안전 클램프</text>
+        <text x="828" y="65" text-anchor="middle" fill="#e2e8f0" font-size="11">Lead 8° 제한 전송</text>
+      </svg>
+      <div class="diagram-caption">그림 1. 실물 로봇 배포 시 매 스텝 실행되는 안전 감시 및 제어 루프</div>
+    </div>
+
+    <div class="media-grid">
+      <div class="media-card">
+        <img src="../../media/baseline_03_obs_cube_side_left.png" alt="Left Wrist Side Cube Overlay" />
+        <div class="caption">좌안 카메라(<code>cam_left</code>) 측면 큐브 정렬 확인</div>
+      </div>
+      <div class="media-card">
+        <img src="../../media/baseline_03_obs_cube_side_right.png" alt="Right Wrist Side Cube Overlay" />
+        <div class="caption">우안 카메라(<code>cam_right</code>) 측면 큐브 정렬 확인</div>
+      </div>
+    </div>
+
+    <ul>
+      <li><strong>서보 통신 (<code>hardware/sts3215_driver.py</code>)</strong>: Feetech STS3215 스마트 서보 6개와 1Mbps 시리얼 통신을 수행해 현재 각도·부하·전류·온도를 읽고 목표 위치를 전송합니다.</li>
+      <li><strong>양안 카메라 (<code>hardware/camera_interface.py</code>)</strong>: 좌(<code>/dev/video2</code>)·우(<code>/dev/video0</code>) 웹캠을 백그라운드 스레드로 지연 없이 읽고, 수동 초점(<code>focus=25</code>)으로 고정합니다.</li>
+      <li><strong>비전 좌표 추출 (HSV 색상 필터)</strong>: 카메라 프레임에서 빨간 큐브와 검은 상자를 찾아 <code>[-1, 1]</code> 정규화 좌표와 시차(<code>disp = u_L - u_R</code>)를 계산합니다.</li>
+      <li><strong>키보드 제어 상태 머신</strong>: 시작 시 <code>OBSERVATION_POSE</code>로 이동해 대기 → <code>Space</code>로 시작 → <code>r</code>로 리셋 및 시작 포즈 복귀 → <code>q</code> / <code>Ctrl+C</code>로 안전 종료.</li>
+    </ul>
+
+    <div class="abbr-note">
+      <strong>용어 정리:</strong>
+      <strong>HSV</strong>(Hue-Saturation-Value, 색상·채도·명도 기준 색 공간 — RGB보다 조명 밝기 변화에 덜 민감하게 빨간 큐브를 찾을 때 유리)
+    </div>
+
+    <h2>2. 모터 보호 안전장치 (`hardware/safety.py`)</h2>
+    <p>
+      정책이 잘못된 행동을 내려도 실물 모터가 타거나 기구가 파손되지 않도록 2중 안전장치가 매 제어 루프마다 작동합니다.
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 26%;">보호 기능</th>
+          <th>동작 기준 및 역할</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>SafetyMonitor</code><br />(실시간 비상 정지)</td>
+          <td>과부하(<code>load ≥ 65%</code> 또는 전류 <code>1400mA</code>), 물리적 걸림(<code>STALL</code>), 과열(<code>65℃</code>), 전압 급감, 3프레임 연속 통신 두절, 하드웨어 오류 감지 시 <strong>즉시 모든 모터 토크를 OFF</strong>하고 정지</td>
+        </tr>
+        <tr>
+          <td><code>Anti-Windup</code><br />(<code>max_lead_deg = 8.0°</code>)</td>
+          <td>로봇 팔이 책상 등에 막혀 못 따라올 때 목표 각도(<code>ctrl</code>)만 계속 앞서나가며 강하게 누르지 않도록 실제 각도 대비 최대 <code>±8°</code> 이내로 목표를 제한</td>
+        </tr>
+        <tr>
+          <td>토크·속도·가동 범위 제한</td>
+          <td>관절별 토크 상한 45~70%, 스텝당 최대 변화량 <code>4.5°</code>, <code>configs/calibration.json</code>의 <code>follower_min</code>~<code>max</code> 범위 클램핑</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>3. 실물 구동 트러블슈팅: 큐브는 보이는데 팔이 비비 꼬이는 문제</h2>
+    <p>
+      실물 테스트에서 양안 카메라에 빨간 큐브가 정상 검출되는데도 그리퍼가 큐브로 가지 않고 여러 방향으로 꼬이는 현상이 관찰되어 원인을 분해해 점검했습니다.
+    </p>
+
+    <h3>확인 및 해결한 사항</h3>
+    <ul>
+      <li><strong><code>pinch_pos</code> <code>[0, 0, 0]</code> 버그 수정</strong>: 초기 스크립트에서 <code>obs[12:15]</code>가 항상 원점 <code>[0,0,0]</code>으로 들어가던 문제를 <code>PinchFK</code>(MuJoCo <code>mj_kinematics</code>)로 교체해 시뮬레이션과 동일한 그리퍼 끝 3D 좌표(<code>[0.2035, -0.0005, 0.1769] m</code>)를 실시간 입력하도록 고쳤습니다.</li>
+      <li><strong>좌/우 카메라 방향 일치 검증</strong>: 시뮬레이터 <code>OBSERVATION_POSE</code> 투영값(<code>u_L=0.032, u_R=0.513, disp=-0.481</code>)과 실물 프리뷰의 좌/우 시차 부호(<code>-</code>)가 동일함을 확인했습니다.</li>
+      <li><strong>2·3·4·6번 관절 방향 확인</strong>: <code>0°</code>가 아닌 2·3·4·6번 관절은 시작 포즈 이동이 정상 수행되어 영점·방향이 시뮬레이션과 일치함을 확인했습니다.</li>
+    </ul>
+
+    <h3>남아 있는 점검 대상</h3>
+    <ul>
+      <li><strong>1번(<code>shoulder_pan</code>)·5번(<code>wrist_roll</code>) 관절 방향</strong>: 시작 포즈에서 두 관절 모두 <code>0.0°</code>이므로, 시작 포즈만으로는 실물 서보 <code>+</code> 방향과 MuJoCo XML 방향이 반대인지 구별되지 않아 수동 대조가 필요합니다.</li>
+      <li><strong><code>stereo_box</code> 오검출</strong>: 실물 프리뷰 우안 좌하단 어두운 영역이 검은 상자로 오인식(<code>vis_R=1</code>)되는 현상을 제거해야 합니다.</li>
+      <li><strong>제어 주기·도메인 갭</strong>: 시뮬레이션(<code>50Hz</code>)과 실물(웹캠 <code>30fps</code> + 시리얼 통신 지연)의 응답 속도 차이와 서보 게인 차이를 줄이기 위한 <code>real_aligned</code> / 도메인 랜덤화 모델 비교가 필요합니다.</li>
+    </ul>
+  </div>
+</body>
+</html>
